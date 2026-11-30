@@ -15,6 +15,7 @@ build_module() {
   local include_artifacts="$7"
   local library_dir="${8:-${image_context_name}-libs}"
   local output_dir="$veogeo_dir/target/image-contexts/$image_context_name"
+  local postprocess="${9:-}"
 
   rm -rf "$output_dir"
   mkdir -p "$output_dir"
@@ -22,6 +23,9 @@ build_module() {
   "$repo_root/mvnw" -f "$veogeo_dir/pom.xml" -pl "$module_path" -Drevision="$revision" -DskipTests clean package
   "$repo_root/mvnw" -f "$veogeo_dir/pom.xml" -pl "$module_path" -Drevision="$revision" dependency:copy-dependencies -DincludeScope=runtime -DincludeArtifactIds="$include_artifacts" -DoutputDirectory="$output_dir/$library_dir"
   cp "$veogeo_dir/$module_path/target/$artifact_id-$revision.jar" "$output_dir/$library_dir/"
+  if [[ -n "$postprocess" ]]; then
+    python3 "$veogeo_dir/$postprocess" "$output_dir/$library_dir"
+  fi
   cp "$veogeo_dir/images/$dockerfile" "$output_dir/Dockerfile"
   docker build -f "$output_dir/Dockerfile" \
     --build-arg "BASE_IMAGE=$base_image" \
@@ -44,7 +48,8 @@ webui_oidc_base_image="${webui_overlay_image}-oidc-base"
 docker tag "$webui_overlay_image" "$webui_oidc_base_image"
 build_module webui/printing veogeo-geoserver-cloud-webui-printing webui-printing \
   "$webui_overlay_image" webui-printing.Dockerfile \
-  "$webui_oidc_base_image" "$PRINTING_WEBUI_ARTIFACTS" printing-libs
+  "$webui_oidc_base_image" "$PRINTING_WEBUI_ARTIFACTS" printing-libs \
+  scripts/patch-printing-metrics.py
 
 # The WebUI installs the interactive login filter. Other GeoServer apps only
 # need the OIDC core provider so they can read that shared filter config.

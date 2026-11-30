@@ -16,8 +16,8 @@
       <artifactId>gs-printing</artifactId>
       <version>${gs.version}</version>
       <exclusions>
-        <!-- Printing does not need its optional Dropwizard Log4j2 reporter.
-             Cloud's WebUI already provides its own logging bridges. -->
+        <!-- Cloud's WebUI uses a different Log4j context. The overlay removes
+             gs-printing's eager logging reporter bean as well as this reporter. -->
         <exclusion>
           <groupId>io.dropwizard.metrics</groupId>
           <artifactId>metrics-log4j2</artifactId>

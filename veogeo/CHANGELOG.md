@@ -65,3 +65,28 @@ own Log4j Core context. The candidate was never promoted; revision
 - A new `cn-vg` build is required before deploying and checking
   `/pdf/info.json` and an actual MapStore print request. The failed candidate
   remains at 0% traffic, and the previous production revision remains active.
+
+## 2026-11-30 — Remove the eager Printing logging reporter bean
+
+### Follow-up failure
+
+Build `f568b285ab79574d78c1e3f6c39aa4360b9a6bcd` excluded the incompatible
+`metrics-log4j2` jar, but WebUI still failed during startup: the upstream
+`gs-printing` Spring context eagerly created `LoggingMetricsConfigurator`, which
+then failed to load `InstrumentedAppender` from the excluded jar. Keeping that
+jar had caused the earlier Log4j context cast failure.
+
+### Correction
+
+- The printing overlay now patches only the copied `gs-printing` runtime jar to
+  remove its eager `loggingMetricsConfigurator` bean. The printing servlet,
+  PDF endpoint and other metrics beans remain available.
+- A build-time guard requires exactly one matching bean, validates the edited
+  XML and confirms that `metrics-log4j2` is absent from the runtime libraries.
+- No upstream GeoServer Cloud or GeoServer files are modified.
+
+### Verification and activation
+
+- The next manual `cn-vg` build must complete its full build and test steps.
+- Cloud Run traffic remains on revision `geonoxt-dev-geoserver-00012-vlx`; the
+  failed candidate received no production traffic.
