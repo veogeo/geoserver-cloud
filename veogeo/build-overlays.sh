@@ -16,11 +16,19 @@ build_module() {
   local library_dir="${8:-${image_context_name}-libs}"
   local output_dir="$veogeo_dir/target/image-contexts/$image_context_name"
   local postprocess="${9:-}"
+  local skip_tests="${10:-true}"
+  local test_args=()
+  if [[ "$skip_tests" == "true" ]]; then
+    test_args=(-DskipTests)
+  elif [[ "$skip_tests" != "false" ]]; then
+    echo "skip_tests must be true or false" >&2
+    return 1
+  fi
 
   rm -rf "$output_dir"
   mkdir -p "$output_dir"
   mkdir -p "$output_dir/$library_dir"
-  "$repo_root/mvnw" -f "$veogeo_dir/pom.xml" -pl "$module_path" -Drevision="$revision" -DskipTests clean package
+  "$repo_root/mvnw" -f "$veogeo_dir/pom.xml" -pl "$module_path" -Drevision="$revision" "${test_args[@]}" clean package
   "$repo_root/mvnw" -f "$veogeo_dir/pom.xml" -pl "$module_path" -Drevision="$revision" dependency:copy-dependencies -DincludeScope=runtime -DincludeArtifactIds="$include_artifacts" -DoutputDirectory="$output_dir/$library_dir"
   cp "$veogeo_dir/$module_path/target/$artifact_id-$revision.jar" "$output_dir/$library_dir/"
   if [[ -n "$postprocess" ]]; then
@@ -96,7 +104,7 @@ build_printing_module() (
   python3 "$veogeo_dir/scripts/patch-printing-metrics.py" "$print_lib_jar"
 
   build_module "$module_path" "$artifact_id" "$image_context_name" \
-    "$image_tag" "$dockerfile" "$base_image" "$include_artifacts" "$library_dir"
+    "$image_tag" "$dockerfile" "$base_image" "$include_artifacts" "$library_dir" "" false
   python3 "$veogeo_dir/scripts/verify-printing-overlay.py" \
     "$output_dir/$library_dir" "$output_dir/$library_dir/$artifact_id-$revision.jar"
 )

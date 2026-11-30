@@ -153,3 +153,41 @@ configuration class, and verifies that `metrics-log4j2` stays excluded. This
 keeps the Print extension and servlet while removing only the incompatible
 logging reporter beans. The failed canary remained at zero production traffic;
 a new image build and canary are required.
+
+
+## 2026-11-30 — Adapt MapFish path info in the WebUI overlay
+
+The first corrected canary now starts WebUI and serves `/web/` with HTTP 200,
+but `/pdf/info.json` returned HTTP 500. The Cloud Run log identified a
+`NullPointerException` in `MapPrinterServlet`: Spring MVC had passed a wrapped
+servlet request with a null `getPathInfo()`, which MapFish assumes is non-null.
+
+A first implementation replaced GeoServer's controller with an overlay
+subclass, but Maven's XML transpiler loads bean classes before compiling this
+module, so that implementation failed compilation and was discarded. The
+revised overlay leaves GeoServer's bean intact and registers a servlet filter
+from the WebUI auto-configuration. The filter supplies path info only for
+/pdf requests where it is missing, after removing the servlet context prefix.
+Focused tests cover /pdf/info.json, the /geoserver prefix, the PDF root,
+existing path info, and unrelated requests. Build-time checks verify the filter
+is packaged and both patched XML files have no incompatible metrics bean.
+
+The revised implementation compiled and passed all five focused tests. The
+build verifier checks that the filter is packaged and the transpiled upstream
+controller remains in place. The canary check below records the runtime result;
+a real MapStore print request remains unverified.
+
+### Runtime check of the path-info fix — 2026-11-30
+
+Built and pushed image
+geoserver-cloud-webui:cloudrun-printing-pathinfo-8249c6f56
+(sha256:42e27de6e31b27320eab09c23e6fc3964ea13191e65a1195e199a61648638157),
+then created canary revision geonoxt-dev-geoserver-00025-qud. The canary served
+/web/ with HTTP 200. GET /pdf/info.json also returned HTTP 200, confirming that
+MapFish no longer fails on its missing path info, but took 131.8 seconds. At the
+same timestamp Cloud Run reported 8,217 MiB used against the service's 8,192 MiB
+aggregate limit. The system event has no container label, so this does not prove
+that Printing alone caused the memory spike. Production stayed at 100% on
+revision geonoxt-dev-geoserver-00012-vlx; the canary remains at 0%. A real
+/pdf/create.json MapStore print request and the memory source still need
+verification before promotion.

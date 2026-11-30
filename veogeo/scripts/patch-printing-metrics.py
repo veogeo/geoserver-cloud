@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Remove the eager Log4j metrics bean from one GeoServer Printing JAR."""
+"""Remove the eager Log4j metrics bean from a Printing JAR."""
 
 from __future__ import annotations
 
@@ -18,10 +18,7 @@ def main(jar_path: Path) -> None:
         raise SystemExit("Expected one gs-printing or print-lib JAR path")
 
     with ZipFile(jar_path, "r") as source:
-        if any(
-            info.filename.endswith((".SF", ".RSA", ".DSA", ".EC"))
-            for info in source.infolist()
-        ):
+        if any(info.filename.endswith((".SF", ".RSA", ".DSA", ".EC")) for info in source.infolist()):
             raise SystemExit(f"Refusing to modify signed JAR: {jar_path.name}")
         entries = [(info, source.read(info.filename)) for info in source.infolist()]
         comment = source.comment
@@ -41,9 +38,10 @@ def main(jar_path: Path) -> None:
         rb"<bean\b(?=[^>]*\bid=['\"]loggingMetricsConfigurator['\"])[^>]*/>",
         re.DOTALL,
     )
-    patched, count = bean.subn(b"", data)
-    if count != 1 or BEAN_ID in patched:
+    patched, removed = bean.subn(b"", data)
+    if removed != 1 or BEAN_ID in patched:
         raise SystemExit(f"Could not remove exactly one metrics bean from {jar_path.name}")
+
     ET.fromstring(patched)
     entries[index] = (info, patched)
 
@@ -61,11 +59,14 @@ def main(jar_path: Path) -> None:
         temp_path.unlink(missing_ok=True)
 
     with ZipFile(jar_path, "r") as patched_jar:
-        if any(
-            info.filename.endswith(".xml") and BEAN_ID in patched_jar.read(info.filename)
-            for info in patched_jar.infolist()
-        ):
-            raise SystemExit(f"Metrics bean remains in {jar_path.name}")
+        xml_contents = [
+            patched_jar.read(name)
+            for name in patched_jar.namelist()
+            if name.endswith(".xml")
+        ]
+    if any(BEAN_ID in content for content in xml_contents):
+        raise SystemExit(f"Metrics bean remains in {jar_path.name}")
+
 
     print(f"Removed the eager printing metrics bean from {jar_path.name}")
 

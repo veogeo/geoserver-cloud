@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail the printing image build if generated config retains the bad bean."""
+"""Fail the Printing image build if the patched configuration is incomplete."""
 
 from __future__ import annotations
 
@@ -9,6 +9,9 @@ from zipfile import ZipFile
 
 BEAN_ID = b"loggingMetricsConfigurator"
 REPORTER = b"com/codahale/metrics/log4j2/InstrumentedAppender"
+UPSTREAM_CONTROLLER = b"org/geoserver/printing/PrintingServletWrappingController"
+CONFIG_CLASS = "org/veogeo/geoservercloud/printing/GeoServerPrintingAutoConfiguration_Generated.class"
+FILTER_CLASS = "org/veogeo/geoservercloud/printing/GeoServerCloudPrintingPathInfoFilter.class"
 
 
 def one(directory: Path, pattern: str) -> Path:
@@ -33,13 +36,21 @@ def main(library_dir: Path, overlay_jar: Path) -> None:
                     raise SystemExit(f"{jar.name}!/{name} still defines {BEAN_ID.decode()}")
 
     with ZipFile(overlay_jar) as archive:
-        for name in archive.namelist():
+        names = archive.namelist()
+        try:
+            generated = archive.read(CONFIG_CLASS)
+            archive.read(FILTER_CLASS)
+        except KeyError as error:
+            raise SystemExit("Transpiled config or path-info filter is missing") from error
+        if UPSTREAM_CONTROLLER not in generated:
+            raise SystemExit("Transpiled Printing config no longer references the upstream wrapper")
+        for name in names:
             if name.endswith(".class"):
                 data = archive.read(name)
                 if BEAN_ID in data or REPORTER in data:
                     raise SystemExit(f"Generated configuration retains the metrics bean: {name}")
 
-    print("Verified patched printing JARs and generated WebUI configuration")
+    print("Verified patched metrics beans and packaged PDF path-info filter")
 
 
 if __name__ == "__main__":
