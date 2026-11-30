@@ -116,3 +116,20 @@ failed at the next stage for the same reason.
 - git apply --check passes against the pinned GeoServer Cloud source tree.
 - Full two-architecture build is pending; no images from failed build #38 were
   published or deployed.
+
+## 2026-11-30 — Patch the Printing bean in its actual runtime JAR
+
+The candidate revision geonoxt-dev-geoserver-cnvg206e494 imported the new
+WebUI image but still failed its startup probe on
+loggingMetricsConfigurator / InstrumentedAppender. It received no production
+traffic; geonoxt-dev-geoserver-00012-vlx remains at 100%.
+
+Inspection of the exact built image found the bean in
+print-lib-2.5.2.jar!/mapfish-spring-application-context.xml, not in
+gs-printing. The previous build guard successfully edited the wrong JAR,
+which explains why the build passed while the runtime failure remained.
+patch-printing-metrics.py now edits and validates the print-lib JAR that
+contains the loaded bean. It still excludes only the incompatible
+metrics-log4j2 runtime dependency from the WebUI overlay and retains the
+Printing servlet and remaining metrics libraries. A new full build is required
+before repeating the no-traffic Cloud Run check and the Compose check.

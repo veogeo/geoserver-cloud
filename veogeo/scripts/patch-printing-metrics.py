@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Disable only the incompatible eager Log4j metrics reporter in gs-printing."""
+"""Disable only the incompatible eager Log4j metrics reporter in print-lib."""
 
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 
 def main(library_dir: Path) -> None:
-    jars = sorted(library_dir.glob("gs-printing-*.jar"))
+    jars = sorted(library_dir.glob("print-lib-*.jar"))
     if len(jars) != 1:
-        raise SystemExit(f"Expected one gs-printing jar, found {len(jars)}")
+        raise SystemExit(f"Expected one print-lib jar, found {len(jars)}")
     if any("metrics-log4j2" in path.name for path in library_dir.glob("*.jar")):
         raise SystemExit("metrics-log4j2 must stay excluded from the WebUI overlay")
 
@@ -35,7 +35,7 @@ def main(library_dir: Path) -> None:
     ]
     if len(configs) != 1:
         raise SystemExit(
-            "Expected one gs-printing Spring XML with loggingMetricsConfigurator, "
+            "Expected one print-lib Spring XML with loggingMetricsConfigurator, "
             f"found {len(configs)}"
         )
 
@@ -69,9 +69,9 @@ def main(library_dir: Path) -> None:
             and b"loggingMetricsConfigurator" in patched_jar.read(info.filename)
             for info in patched_jar.infolist()
         ):
-            raise SystemExit("loggingMetricsConfigurator remains in gs-printing jar")
+            raise SystemExit("loggingMetricsConfigurator remains in print-lib jar")
 
-    print("Removed the incompatible gs-printing logging metrics bean in the overlay")
+    print("Removed the incompatible print-lib logging metrics bean in the overlay")
 
 
 if __name__ == "__main__":
