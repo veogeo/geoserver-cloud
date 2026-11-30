@@ -36,6 +36,16 @@ build_module security/oidc-login veogeo-geoserver-cloud-oidc-login webui \
   "${WEBUI_BASE_IMAGE:-ghcr.io/veogeo/geoserver-cloud-webui:latest}" \
   "$OIDC_WEBUI_ARTIFACTS" webui-libs
 
+# Printing is an independent WebUI integration overlay. Keep the OIDC image as
+# its base so both features are available in the same WebUI image.
+PRINTING_WEBUI_ARTIFACTS="gs-printing,print-lib,xercesImpl,pdfbox,pdfbox-io,fontbox,pdfbox-tools,jai_imageio,batik-transcoder,batik-anim,batik-css,batik-ext,batik-parser,batik-svg-dom,batik-awt-util,xmlgraphics-commons,batik-bridge,batik-script,batik-dom,batik-gvt,batik-shared-resources,batik-svggen,batik-util,batik-constants,batik-i18n,batik-xml,openpdf,json,metrics-core,metrics-jakarta-servlets,metrics-healthchecks,metrics-json,metrics-jvm,metrics-httpclient,metrics-log4j2,metrics-jmx,commons-logging"
+webui_overlay_image="${WEBUI_OVERLAY_IMAGE:-geoserver-cloud-webui-oidc:local}"
+webui_oidc_base_image="${webui_overlay_image}-oidc-base"
+docker tag "$webui_overlay_image" "$webui_oidc_base_image"
+build_module webui/printing veogeo-geoserver-cloud-webui-printing webui-printing \
+  "$webui_overlay_image" webui-printing.Dockerfile \
+  "$webui_oidc_base_image" "$PRINTING_WEBUI_ARTIFACTS" printing-libs
+
 # The WebUI installs the interactive login filter. Other GeoServer apps only
 # need the OIDC core provider so they can read that shared filter config.
 build_module security/oidc-login veogeo-geoserver-cloud-oidc-login oidc-rest \

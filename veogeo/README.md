@@ -8,6 +8,7 @@ This directory contains Veogeo-owned extensions for GeoServer Cloud. Java source
 - `security/service-bearer-auth`: optional Bearer JWT validation executed inside each GeoServer application. It has no provider-specific default role-claim path; `groups` is the default and claim mappings are configurable.
 - `gwc/multidimensional`: registers the WMTS multidimensional operations when GWC is enabled.
 - `restconfig/sldservice`: registers GeoServer's existing SLDService plugin in the REST configuration service. It contains only GeoServer Cloud integration.
+- `webui/printing`: registers GeoServer's existing Printing extension in the WebUI service and packages its runtime libraries as a second WebUI image layer after OIDC.
 
 The authentication overlays declare Spring Boot `AutoConfiguration.imports` resources. The SLDService configuration is component-scanned by the REST configuration application. The Bearer validator is a normal Maven dependency of WFS, WMS, WCS, WPS, GWC, REST and WebUI; it is packaged inside each executable service JAR. It does not rely on a gateway, proxy, or runtime-added JAR.
 
@@ -21,7 +22,7 @@ The VeoGeo modules inherit dependency versions from `../src/pom.xml`. The `manua
 ./veogeo/build-overlays.sh
 ```
 
-The script builds two thin images over the configured GHCR images: `geoserver-cloud-webui-oidc:local` and `geoserver-cloud-gwc-multidimensional:local`. It does not build a gateway Bearer image.
+The script builds the WebUI OIDC image, adds the separate Printing extension layer to that same final WebUI tag, builds the GWC multidimensional image, and adds the OIDC service overlay. It does not build a gateway Bearer image. The Printing endpoint is registered in the WebUI service, which the gateway already routes under its catch-all.
 
 The scripts stage dependency JARs and Docker build contexts under `veogeo/target/`; they do not write generated JARs beside maintained source or Dockerfiles. To edit an overlay, change its files under `veogeo/<area>/<name>/src/`. Run `./veogeo/build-sldservice-libs.sh` to build the SLDService libraries for a local runtime mount. The service Bearer code is included whenever service applications are built.
 
