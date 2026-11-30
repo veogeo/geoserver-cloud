@@ -31,8 +31,37 @@ the pinned GeoServer submodule.
 - Maven copied the selected runtime libraries, and a local Docker image build
   confirmed that the overlay JAR and `gs-printing`/MapFish libraries are present
   under `/opt/additional_libs`.
-- The deployed GeoServer Cloud image has not yet been rebuilt with this overlay;
-  `/pdf/info.json` will remain 404 in that running image until the updated
-  `cn-vg` build is published and deployed.
+- Workflow run `46372987516` built and published the overlay image, but its
+  Cloud Run candidate did not pass the WebUI startup check. Production traffic
+  remained on the previous revision; see the follow-up below.
 - MapStore needs no code change for this error. After activation, verify
   `/geoserver/pdf/info.json` returns JSON and then retry printing from MapStore.
+
+## 2026-11-30 — Keep the Printing WebUI logging bridge compatible
+
+### Failure observed
+
+The WebUI candidate from build `74349a9b1f46946f477d3717f0318adef043e39c`
+failed during startup in `loggingMetricsConfigurator`. Its root cause was a
+`ClassCastException`: the optional Dropwizard `metrics-log4j2` reporter caused
+GeoServer Cloud to receive an SLF4J-backed Log4j context where it expects its
+own Log4j Core context. The candidate was never promoted; revision
+`geonoxt-dev-geoserver-00012-vlx` continued serving 100% of traffic.
+
+### Correction
+
+- Excluded only the optional `metrics-log4j2` reporter from `gs-printing`'s
+  transitive runtime dependencies and from the WebUI image's additional JARs.
+- Retained the Printing extension, MapFish runtime and the remaining Metrics
+  libraries used by Print.
+- This change stays in the GeoServer Cloud overlay. Neither GeoServer Cloud nor
+  GeoServer upstream source is modified.
+
+### Verification and activation
+
+- Maven's dependency tree confirmed `metrics-log4j2` comes from
+  `gs-printing` → `print-lib`; the Cloud Run logs confirmed the corresponding
+  WebUI startup exception.
+- A new `cn-vg` build is required before deploying and checking
+  `/pdf/info.json` and an actual MapStore print request. The failed candidate
+  remains at 0% traffic, and the previous production revision remains active.

@@ -38,7 +38,7 @@ build_module security/oidc-login veogeo-geoserver-cloud-oidc-login webui \
 
 # Printing is an independent WebUI integration overlay. Keep the OIDC image as
 # its base so both features are available in the same WebUI image.
-PRINTING_WEBUI_ARTIFACTS="gs-printing,print-lib,xercesImpl,pdfbox,pdfbox-io,fontbox,pdfbox-tools,jai_imageio,batik-transcoder,batik-anim,batik-css,batik-ext,batik-parser,batik-svg-dom,batik-awt-util,xmlgraphics-commons,batik-bridge,batik-script,batik-dom,batik-gvt,batik-shared-resources,batik-svggen,batik-util,batik-constants,batik-i18n,batik-xml,openpdf,json,metrics-core,metrics-jakarta-servlets,metrics-healthchecks,metrics-json,metrics-jvm,metrics-httpclient,metrics-log4j2,metrics-jmx,commons-logging"
+PRINTING_WEBUI_ARTIFACTS="gs-printing,print-lib,xercesImpl,pdfbox,pdfbox-io,fontbox,pdfbox-tools,jai_imageio,batik-transcoder,batik-anim,batik-css,batik-ext,batik-parser,batik-svg-dom,batik-awt-util,xmlgraphics-commons,batik-bridge,batik-script,batik-dom,batik-gvt,batik-shared-resources,batik-svggen,batik-util,batik-constants,batik-i18n,batik-xml,openpdf,json,metrics-core,metrics-jakarta-servlets,metrics-healthchecks,metrics-json,metrics-jvm,metrics-httpclient,metrics-jmx,commons-logging"
 webui_overlay_image="${WEBUI_OVERLAY_IMAGE:-geoserver-cloud-webui-oidc:local}"
 webui_oidc_base_image="${webui_overlay_image}-oidc-base"
 docker tag "$webui_overlay_image" "$webui_oidc_base_image"

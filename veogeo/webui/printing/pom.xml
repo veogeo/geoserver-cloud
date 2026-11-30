@@ -15,6 +15,14 @@
       <groupId>org.geoserver.extension</groupId>
       <artifactId>gs-printing</artifactId>
       <version>${gs.version}</version>
+      <exclusions>
+        <!-- Printing does not need its optional Dropwizard Log4j2 reporter.
+             Cloud's WebUI already provides its own logging bridges. -->
+        <exclusion>
+          <groupId>io.dropwizard.metrics</groupId>
+          <artifactId>metrics-log4j2</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>org.geoserver.cloud.build</groupId>
