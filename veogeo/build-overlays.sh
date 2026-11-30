@@ -32,6 +32,75 @@ build_module() {
     -t "$image_tag" "$output_dir"
 }
 
+# Patch both runtime JARs before Maven's XML config transpiler compiles the
+# Spring bean definitions into the WebUI overlay. The patched copies are then
+# copied into the image; the shared Maven cache is restored on every exit.
+build_printing_module() (
+  set -euo pipefail
+
+  local module_path="$1"
+  local artifact_id="$2"
+  local image_context_name="$3"
+  local image_tag="$4"
+  local dockerfile="$5"
+  local base_image="$6"
+  local include_artifacts="$7"
+  local library_dir="$8"
+  local output_dir="$veogeo_dir/target/image-contexts/$image_context_name"
+  local maven_repo="${MAVEN_REPO_LOCAL:-$HOME/.m2/repository}"
+  local resolved_dir backup_dir gs_printing_jar="" print_lib_jar=""
+
+  resolved_dir="$(mktemp -d)"
+  backup_dir="$(mktemp -d)"
+  restore_maven_jars() {
+    set +e
+    if [[ -n "$gs_printing_jar" && -f "$backup_dir/gs-printing.jar" ]]; then
+      cp "$backup_dir/gs-printing.jar" "$gs_printing_jar"
+    fi
+    if [[ -n "$print_lib_jar" && -f "$backup_dir/print-lib.jar" ]]; then
+      cp "$backup_dir/print-lib.jar" "$print_lib_jar"
+    fi
+    rm -rf "$resolved_dir" "$backup_dir"
+  }
+  trap restore_maven_jars EXIT
+
+  "$repo_root/mvnw" -f "$veogeo_dir/pom.xml" -pl "$module_path" \
+    -Drevision="$revision" dependency:copy-dependencies \
+    -DincludeScope=runtime -DincludeArtifactIds=gs-printing,print-lib \
+    -DoutputDirectory="$resolved_dir"
+
+  local gs_printing_deps=("$resolved_dir"/gs-printing-*.jar)
+  local print_lib_deps=("$resolved_dir"/print-lib-*.jar)
+  if [[ "${#gs_printing_deps[@]}" -ne 1 || "${#print_lib_deps[@]}" -ne 1 ]]; then
+    echo "Expected one resolved gs-printing and print-lib JAR" >&2
+    exit 1
+  fi
+
+  local gs_printing_name print_lib_name gs_printing_version print_lib_version
+  gs_printing_name="$(basename "${gs_printing_deps[0]}")"
+  print_lib_name="$(basename "${print_lib_deps[0]}")"
+  gs_printing_version="${gs_printing_name#gs-printing-}"
+  gs_printing_version="${gs_printing_version%.jar}"
+  print_lib_version="${print_lib_name#print-lib-}"
+  print_lib_version="${print_lib_version%.jar}"
+  gs_printing_jar="$maven_repo/org/geoserver/extension/gs-printing/$gs_printing_version/$gs_printing_name"
+  print_lib_jar="$maven_repo/org/mapfish/print/print-lib/$print_lib_version/$print_lib_name"
+  if [[ ! -f "$gs_printing_jar" || ! -f "$print_lib_jar" ]]; then
+    echo "Resolved printing artifacts are missing from Maven's local repository" >&2
+    exit 1
+  fi
+
+  cp "$gs_printing_jar" "$backup_dir/gs-printing.jar"
+  cp "$print_lib_jar" "$backup_dir/print-lib.jar"
+  python3 "$veogeo_dir/scripts/patch-printing-metrics.py" "$gs_printing_jar"
+  python3 "$veogeo_dir/scripts/patch-printing-metrics.py" "$print_lib_jar"
+
+  build_module "$module_path" "$artifact_id" "$image_context_name" \
+    "$image_tag" "$dockerfile" "$base_image" "$include_artifacts" "$library_dir"
+  python3 "$veogeo_dir/scripts/verify-printing-overlay.py" \
+    "$output_dir/$library_dir" "$output_dir/$library_dir/$artifact_id-$revision.jar"
+)
+
 OIDC_WEBUI_ARTIFACTS="gs-sec-oidc-core,gs-sec-oidc-web,spring-security-oauth2-core,spring-security-oauth2-client,spring-security-oauth2-resource-server,spring-security-oauth2-jose,oauth2-oidc-sdk,jcip-annotations,content-type,lang-tag,nimbus-jose-jwt,json-path,json-smart,accessors-smart,asm,httpclient5,httpcore5,httpcore5-h2"
 OIDC_SERVICE_ARTIFACTS="gs-sec-oidc-core,spring-security-oauth2-core,spring-security-oauth2-client,spring-security-oauth2-resource-server,spring-security-oauth2-jose,oauth2-oidc-sdk,jcip-annotations,content-type,lang-tag,nimbus-jose-jwt,json-path,json-smart,accessors-smart,asm,httpclient5,httpcore5,httpcore5-h2"
 
@@ -46,10 +115,9 @@ PRINTING_WEBUI_ARTIFACTS="gs-printing,print-lib,xercesImpl,pdfbox,pdfbox-io,font
 webui_overlay_image="${WEBUI_OVERLAY_IMAGE:-geoserver-cloud-webui-oidc:local}"
 webui_oidc_base_image="${webui_overlay_image}-oidc-base"
 docker tag "$webui_overlay_image" "$webui_oidc_base_image"
-build_module webui/printing veogeo-geoserver-cloud-webui-printing webui-printing \
+build_printing_module webui/printing veogeo-geoserver-cloud-webui-printing webui-printing \
   "$webui_overlay_image" webui-printing.Dockerfile \
-  "$webui_oidc_base_image" "$PRINTING_WEBUI_ARTIFACTS" printing-libs \
-  scripts/patch-printing-metrics.py
+  "$webui_oidc_base_image" "$PRINTING_WEBUI_ARTIFACTS" printing-libs
 
 # The WebUI installs the interactive login filter. Other GeoServer apps only
 # need the OIDC core provider so they can read that shared filter config.

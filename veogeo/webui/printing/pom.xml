@@ -17,7 +17,7 @@
       <version>${gs.version}</version>
       <exclusions>
         <!-- Cloud's WebUI uses a different Log4j context. The overlay removes
-             gs-printing's eager logging reporter bean as well as this reporter. -->
+             the eager reporter beans before Spring XML is transpiled. -->
         <exclusion>
           <groupId>io.dropwizard.metrics</groupId>
           <artifactId>metrics-log4j2</artifactId>

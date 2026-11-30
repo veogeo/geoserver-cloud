@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Disable only the incompatible eager Log4j metrics reporter in print-lib."""
+"""Remove the eager Log4j metrics bean from one GeoServer Printing JAR."""
 
 from __future__ import annotations
 
@@ -10,33 +10,30 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
+BEAN_ID = b"loggingMetricsConfigurator"
 
-def main(library_dir: Path) -> None:
-    jars = sorted(library_dir.glob("print-lib-*.jar"))
-    if len(jars) != 1:
-        raise SystemExit(f"Expected one print-lib jar, found {len(jars)}")
-    if any("metrics-log4j2" in path.name for path in library_dir.glob("*.jar")):
-        raise SystemExit("metrics-log4j2 must stay excluded from the WebUI overlay")
 
-    jar_path = jars[0]
+def main(jar_path: Path) -> None:
+    if not jar_path.is_file() or not jar_path.name.startswith(("gs-printing-", "print-lib-")):
+        raise SystemExit("Expected one gs-printing or print-lib JAR path")
+
     with ZipFile(jar_path, "r") as source:
         if any(
             info.filename.endswith((".SF", ".RSA", ".DSA", ".EC"))
             for info in source.infolist()
         ):
-            raise SystemExit("Refusing to modify a signed gs-printing jar")
+            raise SystemExit(f"Refusing to modify signed JAR: {jar_path.name}")
         entries = [(info, source.read(info.filename)) for info in source.infolist()]
         comment = source.comment
 
     configs = [
         (index, info, data)
         for index, (info, data) in enumerate(entries)
-        if info.filename.endswith(".xml") and b"loggingMetricsConfigurator" in data
+        if info.filename.endswith(".xml") and BEAN_ID in data
     ]
     if len(configs) != 1:
         raise SystemExit(
-            "Expected one print-lib Spring XML with loggingMetricsConfigurator, "
-            f"found {len(configs)}"
+            f"Expected one XML with {BEAN_ID.decode()} in {jar_path.name}, found {len(configs)}"
         )
 
     index, info, data = configs[0]
@@ -45,13 +42,13 @@ def main(library_dir: Path) -> None:
         re.DOTALL,
     )
     patched, count = bean.subn(b"", data)
-    if count != 1 or b"loggingMetricsConfigurator" in patched:
-        raise SystemExit("Could not remove exactly one loggingMetricsConfigurator bean")
+    if count != 1 or BEAN_ID in patched:
+        raise SystemExit(f"Could not remove exactly one metrics bean from {jar_path.name}")
     ET.fromstring(patched)
     entries[index] = (info, patched)
 
     with tempfile.NamedTemporaryFile(
-        prefix=f"{jar_path.name}.", suffix=".tmp", dir=library_dir, delete=False
+        prefix=f"{jar_path.name}.", suffix=".tmp", dir=jar_path.parent, delete=False
     ) as temp:
         temp_path = Path(temp.name)
     try:
@@ -65,16 +62,15 @@ def main(library_dir: Path) -> None:
 
     with ZipFile(jar_path, "r") as patched_jar:
         if any(
-            info.filename.endswith(".xml")
-            and b"loggingMetricsConfigurator" in patched_jar.read(info.filename)
+            info.filename.endswith(".xml") and BEAN_ID in patched_jar.read(info.filename)
             for info in patched_jar.infolist()
         ):
-            raise SystemExit("loggingMetricsConfigurator remains in print-lib jar")
+            raise SystemExit(f"Metrics bean remains in {jar_path.name}")
 
-    print("Removed the incompatible print-lib logging metrics bean in the overlay")
+    print(f"Removed the eager printing metrics bean from {jar_path.name}")
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        raise SystemExit("Usage: patch-printing-metrics.py PRINTING_LIBS_DIRECTORY")
+        raise SystemExit("Usage: patch-printing-metrics.py JAR_PATH")
     main(Path(sys.argv[1]))

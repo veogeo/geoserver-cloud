@@ -133,3 +133,23 @@ contains the loaded bean. It still excludes only the incompatible
 metrics-log4j2 runtime dependency from the WebUI overlay and retains the
 Printing servlet and remaining metrics libraries. A new full build is required
 before repeating the no-traffic Cloud Run check and the Compose check.
+
+
+## 2026-11-30 — Patch the Printing beans before Spring transpilation
+
+The `verify-print-dcbef` Cloud Run canary still failed in WebUI, although the
+`print-lib` JAR in the image had the bean removed. Inspection of the exact
+image showed that `gs-printing-*/applicationContext.xml` also defines the same
+eager `loggingMetricsConfigurator` bean. GeoServer Cloud's XML transpiler had
+already compiled that definition into
+`GeoServerPrintingAutoConfiguration_Generated` before the previous post-build
+JAR patch ran.
+
+The overlay now temporarily patches both resolved `gs-printing` and `print-lib`
+JARs in Maven's local cache before compiling the WebUI Printing integration,
+then restores the cache on success or failure. The patched runtime copies are
+included in the image. A build guard checks both XML files and the generated
+configuration class, and verifies that `metrics-log4j2` stays excluded. This
+keeps the Print extension and servlet while removing only the incompatible
+logging reporter beans. The failed canary remained at zero production traffic;
+a new image build and canary are required.
