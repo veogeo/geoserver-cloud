@@ -90,3 +90,29 @@ jar had caused the earlier Log4j context cast failure.
 - The next manual `cn-vg` build must complete its full build and test steps.
 - Cloud Run traffic remains on revision `geonoxt-dev-geoserver-00012-vlx`; the
   failed candidate received no production traffic.
+
+## 2026-11-30 — Use HTTPS mirrors and retries for Ubuntu image builds
+
+### Failure
+
+Build #38 failed on both architecture runners before the test suite ran. The
+Spring Boot base-image build could not reach Ubuntu package mirrors over HTTP;
+apt then continued with stale indexes and could not locate curl. The GeoServer
+base-image Dockerfile uses the same package-install pattern and could have
+failed at the next stage for the same reason.
+
+### Correction
+
+- Added a build-only overlay patch for the Spring Boot and GeoServer base-image
+  Dockerfiles. It switches HTTP apt source URLs to HTTPS and enables apt retries
+  for index refresh, upgrade, and package installation.
+- The manual cn-vg workflow applies the patch to its temporary checkout before
+  make. No Dockerfile change is committed to upstream GeoServer Cloud sources.
+- The manual build workflow remains in place; its ACL/CSP/Bearer and image
+  overlay steps remain intact.
+
+### Verification
+
+- git apply --check passes against the pinned GeoServer Cloud source tree.
+- Full two-architecture build is pending; no images from failed build #38 were
+  published or deployed.

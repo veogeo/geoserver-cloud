@@ -53,7 +53,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Apply build-only ACL version, CSP, and service Bearer patches
+      - name: Apply build-only ACL, CSP, Bearer, and base-image patches
         shell: bash
         run: |
           set -euo pipefail
@@ -67,6 +67,9 @@ jobs:
           service_patch_file="$GITHUB_WORKSPACE/veogeo/patches/service-bearer-auth-apps.patch"
           git -C "$GITHUB_WORKSPACE" apply --check "$service_patch_file"
           git -C "$GITHUB_WORKSPACE" apply "$service_patch_file"
+          apt_patch_file="$GITHUB_WORKSPACE/veogeo/patches/base-image-apt-https-retries.patch"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero --check "$apt_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero "$apt_patch_file"
           git -C "$GITHUB_WORKSPACE" diff --check
           git -C "$geoserver_dir" diff --check
 
