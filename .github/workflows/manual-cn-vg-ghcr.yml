@@ -79,7 +79,7 @@ jobs:
           REPOSITORY: ${{ steps.image-meta.outputs.repository }}
           TAG: ${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
 
-      - name: Add OIDC, SLDService, WebUI printing, and multidimensional overlays
+      - name: Add OIDC, WebUI printing, and multidimensional overlays to service images
         run: ./veogeo/build-overlays.sh
         env:
           WEBUI_BASE_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-webui:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}

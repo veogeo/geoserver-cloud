@@ -1,6 +1,6 @@
 # GeoServer Cloud Veogeo overlays
 
-This directory contains Veogeo-owned extensions for GeoServer Cloud. Java sources and tests stay under each module's own `src/main` and `src/test` directories. The service Bearer module stays in this overlay. A build-only patch adds it to the GeoServer Maven reactor and each GeoServer application during image builds; the upstream POM files remain untouched in the repository.
+This directory contains Veogeo-owned extensions for GeoServer Cloud. Java sources and tests stay under each module's own `src/main` and `src/test` directories. The service Bearer module stays in this overlay. A build-only patch adds that module to the GeoServer Maven reactor and each GeoServer application during image builds.
 
 ## Included overlays
 
@@ -22,7 +22,7 @@ The VeoGeo modules inherit dependency versions from `../src/pom.xml`. The `manua
 ./veogeo/build-overlays.sh
 ```
 
-The script adds Printing to the final WebUI image and SLDService to the final REST image. Both images keep their OIDC overlays and their normal tags in the publishing workflow. The script also builds the GWC multidimensional image and the service OIDC overlays. The gateway already routes the Printing endpoint to WebUI and `/rest/**` to `restconfig`.
+The script adds Printing to the final WebUI image and builds the GWC multidimensional and service OIDC overlays. SLDService is a Maven dependency of `restconfig` and ships inside its application archive. The gateway routes the Printing endpoint to WebUI and `/rest/**` to `restconfig`.
 
 The scripts stage dependency JARs and Docker build contexts under `veogeo/target/`. To edit an overlay, change its files under `veogeo/<area>/<name>/src/`. The [SLDService build notes](restconfig/sldservice/README.md) describe the published image and the local runtime mount. The service Bearer code is included whenever service applications are built.
 

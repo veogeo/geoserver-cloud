@@ -15,7 +15,6 @@
     <module>security/oidc-login</module>
     <module>security/service-bearer-auth</module>
     <module>gwc/multidimensional</module>
-    <module>restconfig/sldservice</module>
     <module>webui/printing</module>
   </modules>
   <dependencyManagement>

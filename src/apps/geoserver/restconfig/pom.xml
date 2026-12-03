@@ -15,6 +15,12 @@
   <dependencies>
     <!-- Inherit common starters from parent pom -->
     <dependency>
+      <groupId>org.veogeo.geoservercloud</groupId>
+      <artifactId>veogeo-geoserver-cloud-restconfig-sldservice</artifactId>
+      <version>${project.version}</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
       <groupId>org.geoserver</groupId>
       <artifactId>gs-restconfig</artifactId>
     </dependency>
