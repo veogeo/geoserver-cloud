@@ -11,7 +11,6 @@
   <name>GeoServer Cloud modules</name>
   <modules>
     <module>build-tools</module>
-    <module>../veogeo/restconfig/sldservice</module>
     <module>main</module>
     <module>catalog</module>
     <module>config</module>

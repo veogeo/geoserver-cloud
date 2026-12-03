@@ -17,9 +17,11 @@ org.geoserver.extension:gs-sldservice artifact in the local Maven repository:
 The script writes generated JARs under the ignored `veogeo/target/` directory.
 The GeoNode local stack can mount these libraries read-only into `restconfig`.
 
-The main Maven build lists this module in `src/pom.xml`. The
-`restconfig` POM declares it as a runtime dependency, and the module
-declares `gs-sldservice` as its own runtime dependency. Spring Boot
+The `veogeo/pom.xml` overlay lists this module. Before Maven runs, the
+`manual-cn-vg-ghcr` workflow applies
+`veogeo/patches/restconfig-sldservice-dependency.patch` to its build checkout.
+That patch declares this module as a runtime dependency in the `restconfig` POM;
+this module declares `gs-sldservice` as its own runtime dependency. Spring Boot
 packages the two JARs and the extension's runtime dependencies inside
 the normal `restconfig` application archive. The standard REST Dockerfile
 builds the published image from that archive.
