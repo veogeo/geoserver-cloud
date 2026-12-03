@@ -53,7 +53,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Apply build-only ACL, CSP, Bearer, SLDService, and base-image patches
+      - name: Apply build-only ACL, CSP, Bearer, SLDService, CORS, and base-image patches
         shell: bash
         run: |
           set -euo pipefail
@@ -70,6 +70,9 @@ jobs:
           sldservice_patch_file="$GITHUB_WORKSPACE/veogeo/patches/restconfig-sldservice-dependency.patch"
           git -C "$GITHUB_WORKSPACE" apply --check "$sldservice_patch_file"
           git -C "$GITHUB_WORKSPACE" apply "$sldservice_patch_file"
+          gateway_cors_patch_file="$GITHUB_WORKSPACE/veogeo/patches/gateway-cors-preflight-cache.patch"
+          git -C "$GITHUB_WORKSPACE/config" apply --check "$gateway_cors_patch_file"
+          git -C "$GITHUB_WORKSPACE/config" apply "$gateway_cors_patch_file"
           apt_patch_file="$GITHUB_WORKSPACE/veogeo/patches/base-image-apt-https-retries.patch"
           git -C "$GITHUB_WORKSPACE" apply --unidiff-zero --check "$apt_patch_file"
           git -C "$GITHUB_WORKSPACE" apply --unidiff-zero "$apt_patch_file"

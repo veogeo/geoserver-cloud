@@ -1,0 +1,12 @@
+diff --git a/gateway.yml b/gateway.yml
+--- a/gateway.yml
++++ b/gateway.yml
+@@ -125,6 +125,7 @@
+               "[/**]":
+                 allowedOrigins: "*"
+                 allowedHeaders: "*"
+                 allowedMethods: GET, PUT, POST, DELETE, OPTIONS, HEAD
++                maxAge: 2592000
+           routes:
+             - id: root-redirect-to-webui
+               uri: no://op
