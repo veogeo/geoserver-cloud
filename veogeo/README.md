@@ -22,9 +22,9 @@ The VeoGeo modules inherit dependency versions from `../src/pom.xml`. The `manua
 ./veogeo/build-overlays.sh
 ```
 
-The script builds the WebUI OIDC image, adds the separate Printing extension layer to that same final WebUI tag, builds the GWC multidimensional image, and adds the OIDC service overlay. It does not build a gateway Bearer image. The Printing endpoint is registered in the WebUI service, which the gateway already routes under its catch-all.
+The script adds Printing to the final WebUI image and SLDService to the final REST image. Both images keep their OIDC overlays and their normal tags in the publishing workflow. The script also builds the GWC multidimensional image and the service OIDC overlays. The gateway already routes the Printing endpoint to WebUI and `/rest/**` to `restconfig`.
 
-The scripts stage dependency JARs and Docker build contexts under `veogeo/target/`; they do not write generated JARs beside maintained source or Dockerfiles. To edit an overlay, change its files under `veogeo/<area>/<name>/src/`. Run `./veogeo/build-sldservice-libs.sh` to build the SLDService libraries for a local runtime mount. The service Bearer code is included whenever service applications are built.
+The scripts stage dependency JARs and Docker build contexts under `veogeo/target/`. To edit an overlay, change its files under `veogeo/<area>/<name>/src/`. The [SLDService build notes](restconfig/sldservice/README.md) describe the published image and the local runtime mount. The service Bearer code is included whenever service applications are built.
 
 For a different identity provider, configure the generic OIDC properties. At minimum set `GEOSERVER_EXTENSION_SECURITY_OIDC_LOGIN_ENABLED=true`, `..._CLIENT_ID`, `..._CLIENT_SECRET`, and `..._ISSUER_URI`; set `..._DISCOVERY_URI` only when the provider does not use the standard discovery path derived from its issuer. Configure endpoint overrides only when provider metadata advertises URLs that are unreachable from the service network.
 

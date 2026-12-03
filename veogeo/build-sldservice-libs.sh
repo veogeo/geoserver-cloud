@@ -18,5 +18,11 @@ rm -f "$output_dir"/gs-sldservice-*.jar "$output_dir"/"$artifact"-*.jar
   -DincludeScope=provided -DincludeArtifactIds=gs-sldservice \
   -DoutputDirectory="$output_dir"
 
+sldservice_jars=("$output_dir"/gs-sldservice-*.jar)
+if [[ "${#sldservice_jars[@]}" -ne 1 || ! -f "${sldservice_jars[0]}" ]]; then
+  echo "Expected exactly one gs-sldservice JAR in $output_dir" >&2
+  exit 1
+fi
+
 cp "$veogeo_dir/$module/target/$artifact-$revision.jar" "$output_dir/"
 printf 'GeoServer Cloud SLDService libraries written to %s\n' "$output_dir"

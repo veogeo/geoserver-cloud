@@ -129,9 +129,18 @@ build_printing_module webui/printing veogeo-geoserver-cloud-webui-printing webui
 
 # The WebUI installs the interactive login filter. Other GeoServer apps only
 # need the OIDC core provider so they can read that shared filter config.
+rest_overlay_image="${REST_OVERLAY_IMAGE:-geoserver-cloud-rest-oidc:local}"
 build_module security/oidc-login veogeo-geoserver-cloud-oidc-login oidc-rest \
-  "${REST_OVERLAY_IMAGE:-geoserver-cloud-rest-oidc:local}" oidc-app.Dockerfile \
+  "$rest_overlay_image" oidc-app.Dockerfile \
   "${REST_BASE_IMAGE:-ghcr.io/veogeo/geoserver-cloud-rest:latest}" "$OIDC_SERVICE_ARTIFACTS" oidc-libs
+
+# Publish SLDService and OIDC together under the normal REST image tag.
+rest_sldservice_context="$veogeo_dir/target/image-contexts/rest-sldservice"
+"$veogeo_dir/build-sldservice-libs.sh" "$rest_sldservice_context/sldservice-libs"
+docker build -f "$veogeo_dir/images/restconfig-sldservice.Dockerfile" \
+  --build-arg "BASE_IMAGE=$rest_overlay_image" \
+  -t "$rest_overlay_image" "$rest_sldservice_context"
+
 build_module security/oidc-login veogeo-geoserver-cloud-oidc-login oidc-wfs \
   "${WFS_OVERLAY_IMAGE:-geoserver-cloud-wfs-oidc:local}" oidc-app.Dockerfile \
   "${WFS_BASE_IMAGE:-ghcr.io/veogeo/geoserver-cloud-wfs:latest}" "$OIDC_SERVICE_ARTIFACTS" oidc-libs
