@@ -36,7 +36,7 @@ Serve the baked-in default configuration:
 
 ```bash
 docker run --rm -p 8888:8888 \
-  geoservercloud/geoserver-cloud-config:3.0.2.1
+  geoservercloud/geoserver-cloud-config:3.0.2.2
 ```
 
 Serve configuration from a Git repository:
@@ -46,7 +46,7 @@ docker run --rm -p 8888:8888 \
   -e SPRING_PROFILES_ACTIVE=git \
   -e CONFIG_GIT_URI=https://github.com/your-org/geoserver-cloud-config.git \
   -e SPRING_CLOUD_CONFIG_SERVER_GIT_DEFAULT_LABEL=main \
-  geoservercloud/geoserver-cloud-config:3.0.2.1
+  geoservercloud/geoserver-cloud-config:3.0.2.2
 ```
 
 Fetch a config file to verify:
@@ -62,8 +62,9 @@ curl http://localhost:8888/gateway-service/default | jq
 | HTTP port | `8888` | override with `SERVER_PORT` |
 | Profiles | `native,standalone` | switch to `git` for Git-backed config |
 | Native path | `/etc/geoserver` | mount here to override the baked-in config |
-| `CONFIG_GIT_URI` | `https://github.com/geoserver/geoserver-cloud-config.git` | only used with `git` profile |
-| `SPRING_CLOUD_CONFIG_SERVER_GIT_DEFAULT_LABEL` | `master` | branch or tag to check out |
+| `CONFIG_GIT_URI` | `https://github.com/geoserver/geoserver-cloud.git` | only used with `git` profile |
+| `SPRING_CLOUD_CONFIG_SERVER_GIT_SEARCHPATHS` | `etc/geoserver` | folders read besides the repository root |
+| `SPRING_CLOUD_CONFIG_SERVER_GIT_DEFAULT_LABEL` | `release/3.0.x` | branch or tag to check out |
 | Health | `GET /actuator/health` | liveness & readiness |
 
 ## Support

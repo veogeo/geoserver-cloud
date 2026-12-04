@@ -70,6 +70,7 @@ Only a curated selection of the extensive [GeoServer extensions](http://geoserve
     * LDAP Security
     * Key Authentication
     * GeoNode Authentication
+    * OpenID Connect
 * **Cartography**:
     * CSS Styling
     * MBStyle Styling
@@ -114,7 +115,7 @@ If you're looking for instructions to just get *GeoServer Cloud* up and running 
 
 ## Status
 
-`v3.0.2.1` released on top of GeoServer `3.0.2`.
+`v3.0.2.2` released on top of GeoServer `3.0.2`.
 
 Check out the full [Release Notes](https://github.com/geoserver/geoserver-cloud/releases) for a changelog.
 
