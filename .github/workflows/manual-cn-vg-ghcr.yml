@@ -76,6 +76,9 @@ jobs:
           apt_patch_file="$GITHUB_WORKSPACE/veogeo/patches/base-image-apt-https-retries.patch"
           git -C "$GITHUB_WORKSPACE" apply --unidiff-zero --check "$apt_patch_file"
           git -C "$GITHUB_WORKSPACE" apply --unidiff-zero "$apt_patch_file"
+          test_cleanup_patch_file="$GITHUB_WORKSPACE/veogeo/patches/test-datadir-temp-cleanup.patch"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero --check "$test_cleanup_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero "$test_cleanup_patch_file"
           git -C "$GITHUB_WORKSPACE" diff --check
           git -C "$geoserver_dir" diff --check
 

@@ -1,0 +1,7 @@
+diff --git a/src/starters/webmvc/src/test/java/org/geoserver/cloud/autoconfigure/servlet/DataDirectoryTempSupport.java b/src/starters/webmvc/src/test/java/org/geoserver/cloud/autoconfigure/servlet/DataDirectoryTempSupport.java
+--- a/src/starters/webmvc/src/test/java/org/geoserver/cloud/autoconfigure/servlet/DataDirectoryTempSupport.java
++++ b/src/starters/webmvc/src/test/java/org/geoserver/cloud/autoconfigure/servlet/DataDirectoryTempSupport.java
+@@ -9,0 +10 @@
++import org.springframework.test.annotation.DirtiesContext;
+@@ -12,0 +14 @@
++@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
