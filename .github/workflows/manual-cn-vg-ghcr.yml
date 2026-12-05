@@ -118,25 +118,6 @@ jobs:
           GWC_OVERLAY_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-gwc:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
           GWC_MULTIDIM_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-gwc:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}-multidim
 
-      - name: Add GeoNoXT Cloud Run runtime configuration to all service images
-        shell: bash
-        env:
-          REPOSITORY: ${{ steps.image-meta.outputs.repository }}
-          TAG: ${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
-        run: |
-          set -euo pipefail
-          for service in rest webui wfs wms wcs wps gwc; do
-            image="${REPOSITORY}/geoserver-cloud-${service}:${TAG}"
-            docker build \
-              --build-arg "BASE_IMAGE=${image}" \
-              --tag "${image}" \
-              --file veogeo/deployment/cloudrun-overlay/Dockerfile \
-              veogeo/deployment/cloudrun-overlay
-          done
-          archive="$(docker create "${REPOSITORY}/geoserver-cloud-gwc:${TAG}")"
-          trap 'docker rm -f "$archive" >/dev/null 2>&1 || true' EXIT
-          docker export "$archive" | tar -tf - | grep -Fxq 'opt/app/data_directory/gwc-gs.xml'
-
       - name: Push all base, infrastructure, and GeoServer images
         shell: bash
         env:
