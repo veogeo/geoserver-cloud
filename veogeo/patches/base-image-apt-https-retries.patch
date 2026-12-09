@@ -12,9 +12,9 @@ diff --git a/src/apps/base-images/spring-boot/Dockerfile b/src/apps/base-images/
 +  apt-get -o Acquire::Retries=5 update; \
 +  apt-get -o Acquire::Retries=5 -y upgrade; \
 +  apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
-diff --git a/src/apps/base-images/geoserver/Dockerfile b/src/apps/base-images/geoserver/Dockerfile
---- a/src/apps/base-images/geoserver/Dockerfile
-+++ b/src/apps/base-images/geoserver/Dockerfile
+diff --git a/src/apps/geoserver/geoserver/Dockerfile b/src/apps/geoserver/geoserver/Dockerfile
+--- a/src/apps/geoserver/geoserver/Dockerfile
++++ b/src/apps/geoserver/geoserver/Dockerfile
 @@ -28,3 +28,7 @@
 -RUN apt update \
 -&& apt -y upgrade \
