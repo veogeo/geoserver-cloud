@@ -1,11 +1,9 @@
 diff --git a/src/apps/geoserver/restconfig/pom.xml b/src/apps/geoserver/restconfig/pom.xml
-index 8e385a288..e322330ef 100644
 --- a/src/apps/geoserver/restconfig/pom.xml
 +++ b/src/apps/geoserver/restconfig/pom.xml
-@@ -14,6 +14,12 @@
-   </properties>
+@@ -11,5 +11,11 @@
+   <name>restconfig-service</name>
    <dependencies>
-     <!-- Inherit common starters from parent pom -->
 +    <dependency>
 +      <groupId>org.veogeo.geoservercloud</groupId>
 +      <artifactId>veogeo-geoserver-cloud-restconfig-sldservice</artifactId>
@@ -13,5 +11,5 @@ index 8e385a288..e322330ef 100644
 +      <scope>runtime</scope>
 +    </dependency>
      <dependency>
-       <groupId>org.geoserver</groupId>
-       <artifactId>gs-restconfig</artifactId>
+       <!-- the application: this module adds the main class and the settings of the service -->
+       <groupId>org.geoserver.cloud.apps</groupId>
