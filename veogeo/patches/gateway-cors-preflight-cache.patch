@@ -1,7 +1,7 @@
-diff --git a/gateway.yml b/gateway.yml
---- a/gateway.yml
-+++ b/gateway.yml
-@@ -125,6 +125,7 @@
+diff --git a/etc/geoserver/gateway.yml b/etc/geoserver/gateway.yml
+--- a/etc/geoserver/gateway.yml
++++ b/etc/geoserver/gateway.yml
+@@ -124,7 +124,8 @@
                "[/**]":
                  allowedOrigins: "*"
                  allowedHeaders: "*"
