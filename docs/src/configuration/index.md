@@ -88,7 +88,7 @@ The entity cache holds catalog and configuration objects as compressed bytes. Th
 
 The GWC settings of a layer or layer group are kept in the entity cache next to the layer or group.
 
-Layer groups are loaded in pages ahead of their first use. The load runs at start-up, on a reload, when the event bus reconnects, and once the cache serves again after a reset or a reload. It fills at most half of the cache, and the other half stays for the objects read by requests. Only the services running the layer group containment cache (`geoserver.security.layergroup-containmentcache=true`, set to true in `config/geoserver.yml` for the `wms`, `gwc` and `webui` services) load the groups. The other services read them on demand. A catalog listing made by GWC also puts at most half of the cache.
+Layer groups are loaded in pages ahead of their first use. The load runs at start-up, on a reload, when the event bus reconnects, and once the cache serves again after a reset or a reload. It fills at most half of the cache, and the other half stays for the objects read by requests. Only the services running the layer group containment cache (`geoserver.security.layergroup-containmentcache=true`, set to true in `etc/geoserver/geoserver.yml` for the `wms`, `gwc` and `webui` services) load the groups. The other services read them on demand. A catalog listing made by GWC also puts at most half of the cache.
 
 The services running GWC (`gwc`, `wms`, `webui` and `restconfig`) also keep the tile layers built by their lookups, up to `tile-layers`, so that a tile request does not decode and build its tile layer again. The requests share a kept tile layer. It is dropped when the catalog changes (any removal of entries from the entity cache), after a GWC configuration, gridset, tile layer or blob store event, a reset, a reload or a reconnection of the event bus.
 
@@ -273,6 +273,14 @@ Tomcat gives each request a worker thread before control-flow sees it, and keeps
 
 When the CPU request of a container is far below its limit, `cpu.cores` counts CPU not guaranteed to the container. Set the request equal to the limit, or pass the cores to size for: `JAVA_OPTS=-Dcpu.cores=2`.
 
+## Memory of a service container
+
+The Java heap of a service takes 70% of the memory of its container. The rest is for the memory used outside of the heap. An idle GeoServer service uses about 350 MB of it, mostly for the classes and the compiled code. The Parquet data stores allocate more of it when they read data.
+
+Give the container of a GeoServer service 1.5 GB or more: it then keeps 460 MB outside of the heap. With too little memory, the kernel kills the container when the heap grows. The logs show no Java error, and the container runtime reports the container as `OOMKilled`.
+
+`JAVA_OPTS=-XX:MaxRAMPercentage=60` changes the share of the heap on a container.
+
 ## Use GeoServer ACL
 
 To use GeoServer ACL with GeoServer Cloud, you need to do the following steps:
@@ -283,6 +291,10 @@ To use GeoServer ACL with GeoServer Cloud, you need to do the following steps:
 ## Use OAuth authentication
 
 You can enable OAuth authentication by replacing the default `gateway` image by the geOrchestra gateway (for example `georchestra/gateway:23.1-RC1`).
+
+## Use OpenID Connect authentication
+
+The OpenID Connect extension is enabled by default. Administrators configure the providers in the web UI, and `geoserver.extension.security.oidc.enabled=false` turns the extension off. See [OpenID Connect login and Bearer tokens](../user-guide/openid-connect.md).
 
 ## Filter vector and raster data formats
 
@@ -301,6 +313,7 @@ geotools:
       
       # Vector format configuration (DataAccessFactory implementations)
       vector-formats:
+        "[DuckDB]": false
         "[PostGIS]": true
         "[Shapefile]": true
         "[GeoPackage]": true
@@ -318,6 +331,8 @@ geotools:
         "[ImagePyramid]": false
         # Add more raster format entries as needed
 ```
+
+A vector format missing from the map is enabled. The default configuration disables the `DuckDB` data store. It comes with the GeoParquet module and is not a supported GeoServer Cloud data store: a DuckDB database is a file, or lives in the memory of one process, and its use by several pods is not verified. Set `"[DuckDB]": true` to enable it.
 
 ### Format names
 

@@ -23,23 +23,23 @@
     <!-- ================================ -->
     <!-- Project version management       -->
     <!-- ================================ -->
-    <spring-cloud.version>2025.1.3</spring-cloud.version>
-    <spring-boot.version>4.1.2</spring-boot.version>
+    <spring-cloud.version>2026.0.0</spring-cloud.version>
+    <spring-boot.version>4.2.0</spring-boot.version>
     <spring-cloud-gcp.version>8.3.1</spring-cloud-gcp.version>
     <!-- match upstream geoserver dependencies -->
-    <spring.version>7.0.10</spring.version>
-    <spring.security.version>7.1.2</spring.security.version>
-    <spring-integration.version>7.1.2</spring-integration.version>
+    <spring.version>7.1.0</spring.version>
+    <spring.security.version>7.2.0</spring.security.version>
+    <spring-integration.version>7.2.0</spring-integration.version>
 
     <gs.version>3.1.0-CLOUD-SNAPSHOT</gs.version>
-    <gt.version>36-SNAPSHOT</gt.version>
+    <gt.version>36.0-SNAPSHOT</gt.version>
     <wicket.version>10.12.0</wicket.version>
-    <acl.version>3.0.5</acl.version>
-    <cloud-dependencies-bom.version>1.1.0</cloud-dependencies-bom.version>
+    <acl.version>3.1.0-RC1</acl.version>
+    <cloud-dependencies-bom.version>1.1.1</cloud-dependencies-bom.version>
     <tileverse-geoserver.version>3.1-SNAPSHOT</tileverse-geoserver.version>
-    <tileverse.version>2.1.2</tileverse.version>
+    <tileverse.version>2.2.0-M1</tileverse.version>
     <jackson.version>3.3.0</jackson.version>
-    <jackson2.version>2.22.4</jackson2.version>
+    <jackson2.version>2.23.0</jackson2.version>
 
     <!-- default target java version, submodules may override -->
     <java.version>25</java.version>
@@ -47,7 +47,7 @@
     <java.sdk.version>25</java.sdk.version>
 
     <!-- dependency versions -->
-    <postgresql.version>42.7.13</postgresql.version>
+    <postgresql.version>42.7.14</postgresql.version>
     <httpclient5.version>5.6.5</httpclient5.version>
     <httpcore5.version>5.4.4</httpcore5.version>
     <asm.version>9.11.1</asm.version>
@@ -59,7 +59,7 @@
     <lombok.version>1.18.48</lombok.version>
     <mapstruct.version>1.6.3</mapstruct.version>
     <zstd-jni.version>1.5.7-20</zstd-jni.version>
-    <testcontainers.version>2.0.4</testcontainers.version>
+    <testcontainers.version>2.0.5</testcontainers.version>
     <fork.javac>false</fork.javac>
     <maven.compiler.release>${java.version}</maven.compiler.release>
     <checkstyle.skip>false</checkstyle.skip>
@@ -186,6 +186,14 @@
         <groupId>org.geoserver.acl</groupId>
         <artifactId>gs-acl-bom</artifactId>
         <version>${acl.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <!-- last import: it only manages what the BOMs above do not, such as brotli4j -->
+        <groupId>io.tileverse</groupId>
+        <artifactId>tileverse-dependencies</artifactId>
+        <version>${tileverse.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -670,6 +678,16 @@
       </dependency>
       <dependency>
         <groupId>org.geoserver.extension</groupId>
+        <artifactId>gs-sec-oidc-core</artifactId>
+        <version>${gs.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.geoserver.extension</groupId>
+        <artifactId>gs-sec-oidc-web</artifactId>
+        <version>${gs.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.geoserver.extension</groupId>
         <artifactId>gs-app-schema-core</artifactId>
         <version>${gs.version}</version>
         <exclusions>
@@ -692,6 +710,11 @@
       <dependency>
         <groupId>io.tileverse.geoserver</groupId>
         <artifactId>tileverse-geoserver-parquetry</artifactId>
+        <version>${tileverse-geoserver.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.tileverse.geoserver</groupId>
+        <artifactId>tileverse-geoserver-cog</artifactId>
         <version>${tileverse-geoserver.version}</version>
       </dependency>
       <!-- GeoServer Cloud Extensions -->
@@ -1284,6 +1307,12 @@ protobuf-java at 4.35.1, and GeoServer manages it at 4.36.2. The override keeps 
             <version>4.0.5</version>
           </dependency>
           <dependency>
+            <!-- match upstream geoserver, Spring Security 7.2 declares 10.9.1 -->
+            <groupId>com.nimbusds</groupId>
+            <artifactId>nimbus-jose-jwt</artifactId>
+            <version>10.10</version>
+          </dependency>
+          <dependency>
             <!-- match jaxb-core and txw2 from spring-boot-dependencies -->
             <groupId>org.glassfish.jaxb</groupId>
             <artifactId>jaxb-runtime</artifactId>
@@ -1435,6 +1464,24 @@ protobuf-java at 4.35.1, and GeoServer manages it at 4.36.2. The override keeps 
             <groupId>com.google.flatbuffers</groupId>
             <artifactId>flatbuffers-java</artifactId>
             <version>25.2.10</version>
+          </dependency>
+          <dependency>
+            <!--
+[ERROR] Dependency convergence error for ar.com.hjg:pngj:jar:2.0.1. Paths to dependency are:
+[ERROR] +-org.geoserver.cloud.gwc:gwc-cloud-core:jar:3.1.0-SNAPSHOT
+[ERROR]   +-org.geoserver:gs-gwc:jar:3.1.0-CLOUD-SNAPSHOT:compile
+[ERROR]     +-org.geoserver:gs-wms-core:jar:3.1.0-CLOUD-SNAPSHOT:compile
+[ERROR]       +-it.geosolutions.imageio-ext:imageio-ext-png:jar:2.1-SNAPSHOT:compile
+[ERROR]         +-ar.com.hjg:pngj:jar:2.0.1:compile
+[ERROR] and
+[ERROR] +-org.geoserver.cloud.gwc:gwc-cloud-core:jar:3.1.0-SNAPSHOT
+[ERROR]   +-org.geoserver:gs-gwc:jar:3.1.0-CLOUD-SNAPSHOT:compile
+[ERROR]     +-org.geoserver:gs-wms-core:jar:3.1.0-CLOUD-SNAPSHOT:compile
+[ERROR]       +-ar.com.hjg:pngj:jar:2.1.0:compile
+-->
+            <groupId>ar.com.hjg</groupId>
+            <artifactId>pngj</artifactId>
+            <version>2.1.0</version>
           </dependency>
         </dependencies>
       </dependencyManagement>

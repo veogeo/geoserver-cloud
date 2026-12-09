@@ -47,7 +47,10 @@ public class GeoWebCacheContextRunner {
         return newMinimalGeoServerContextRunner(tmpDir)
                 .withConfiguration(AutoConfigurations.of(
                         GeoWebCacheAutoConfiguration.class, DefaultTileLayerCatalogAutoConfiguration.class))
-                .withPropertyValues("gwc.cache-directory=%s".formatted(gwcCacheDir.getAbsolutePath()));
+                // The GeoWebCache auto-configurations only apply to the roles hosting GeoWebCache.
+                // The gwc role is the natural one to test them in. Web UI component tests also enable webui.
+                .withPropertyValues(
+                        "gwc.cache-directory=%s".formatted(gwcCacheDir.getAbsolutePath()), "geoserver.services=gwc");
     }
 
     public static WebApplicationContextRunner newMinimalGeoServerContextRunner(File tmpDir) {

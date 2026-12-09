@@ -85,6 +85,11 @@
       </dependency>
       <dependency>
         <groupId>org.geoserver.cloud.extensions</groupId>
+        <artifactId>gs-cloud-extension-security-oidc</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.geoserver.cloud.extensions</groupId>
         <artifactId>gs-cloud-extension-security-geoserver-acl</artifactId>
         <version>${project.version}</version>
       </dependency>
@@ -112,6 +117,11 @@
       <dependency>
         <groupId>org.geoserver.cloud.extensions</groupId>
         <artifactId>gs-cloud-extension-tileverse-parquetry</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.geoserver.cloud.extensions</groupId>
+        <artifactId>gs-cloud-extension-tileverse-cog</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -194,11 +204,6 @@
       <dependency>
         <groupId>org.geoserver.cloud</groupId>
         <artifactId>gs-cloud-starter-input-formats</artifactId>
-        <version>${project.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.geoserver.cloud</groupId>
-        <artifactId>gs-cloud-starter-webmvc</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

@@ -13,7 +13,7 @@ on:
       - ".gitmodules"
       - "pom.xml"
       - "Makefile"
-      - "config"
+      - "etc/geoserver/**"
       - "geoserver_submodule/**"
       - "src/**"
       - "acceptance_tests/**"
@@ -76,10 +76,6 @@ jobs:
       run: |
         make build-acceptance
 
-    - name: Install CI dependencies
-      id: installci
-      run: python3 -m pip install --user --requirement=acceptance_tests/ci_requirements.txt
-
     - name: Set up AWS credentials for acceptance tests
       run: |
         if [ -n "${{ secrets.AWS_ACCESS_KEY_ID }}" ] && [ -n "${{ secrets.AWS_SECRET_ACCESS_KEY }}" ]; then
@@ -107,9 +103,21 @@ jobs:
       run: |
         make run-acceptance-tests-${{ matrix.catalog }}
 
+    - name: Print the state of the containers
+      if: always()
+      # a container killed for exceeding its memory limit shows OOMKilled=true
+      run: |
+        docker ps --all --quiet | xargs -r docker inspect \
+          --format '{{.Name}} {{.State.Status}} exit={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}}'
+
     - name: Print docker compose logs
       if: always()
-      run: (cd compose && c2cciutils-docker-logs)
+      run: |
+        for name in $(docker ps --all --format '{{.Names}}'); do
+          echo "::group::$name"
+          docker logs "$name"
+          echo "::endgroup::"
+        done
 
     - name: Cleanup acceptance tests
       if: always()

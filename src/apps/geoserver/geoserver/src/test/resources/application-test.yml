@@ -1,0 +1,26 @@
+spring:
+  main:
+    banner-mode: off
+    allow-bean-definition-overriding: true
+    allow-circular-references: true # false by default since spring-boot 2.6.0, breaks geoserver initialization
+  cloud.bus.enabled: false
+  cloud.config.enabled: false
+  cloud.config.discovery.enabled: false
+  cloud.discovery.enabled: false
+
+geoserver:
+  acl.enabled: false
+  backend:
+    data-directory:
+      enabled: true
+      location: # to be set by the test classes
+
+logging:
+  level:
+    root: WARN
+    org.geoserver.platform: ERROR
+    org.geoserver.cloud: DEBUG
+    # logs each lock taken on the data directory, tens of thousands of lines per build
+    org.geoserver.cloud.catalog.backend.datadir.locking: INFO
+    org.geoserver.cloud.config.factory: TRACE
+    org.springframework.test: ERROR
