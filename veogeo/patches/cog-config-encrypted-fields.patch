@@ -1,0 +1,38 @@
+diff --git a/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/community/cog/COGConfiguration.java b/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/community/cog/COGConfiguration.java
+--- a/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/community/cog/COGConfiguration.java
++++ b/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/community/cog/COGConfiguration.java
+@@ -7,3 +7,9 @@
++import java.io.Serializable;
++import java.util.Collections;
++import java.util.Map;
++import org.geoserver.catalog.CoverageStoreInfo;
++import org.geoserver.security.password.EncryptedFieldsProvider;
++import org.springframework.context.annotation.Bean;
+ import org.geoserver.spring.config.annotations.TranspileXmlConfig;
+ import org.springframework.context.annotation.Configuration;
+ import org.springframework.context.annotation.Import;
+@@ -20,5 +26,5 @@
+ @Configuration(proxyBeanMethods = false)
+ @TranspileXmlConfig(
+         locations = "jar:gs-cog-.*!/applicationContext.xml",
+-        excludes = {"COGGeoTIFFExclusionFilter", "CogGeotiffStorePanel", "CogSettingsPanel"})
++        excludes = {"COGGeoTIFFExclusionFilter", "CogGeotiffStorePanel", "CogSettingsPanel", "CogEncryptedFieldsProvider"})
+ @Import(COGConfiguration_Generated.class)
+@@ -25,1 +31,17 @@
+-public class COGConfiguration {}
++public class COGConfiguration {
++
++    @Bean(name = "cogEncryptedFieldsProvider")
++    public EncryptedFieldsProvider cogEncryptedFieldsProvider() {
++        return info -> {
++            if (!(info instanceof CoverageStoreInfo storeInfo)
++                    || !"GeoTIFF".equalsIgnoreCase(storeInfo.getType())) {
++                return Collections.emptySet();
++            }
++            Map<String, Serializable> connectionParameters = info.getConnectionParameters();
++            return connectionParameters != null && connectionParameters.containsKey("password")
++                    ? Collections.singleton("password")
++                    : Collections.emptySet();
++        };
++    }
++}
