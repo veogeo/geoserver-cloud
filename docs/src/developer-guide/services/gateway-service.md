@@ -24,7 +24,7 @@ Service targets are resolved via:
 - **Eureka service discovery** (default): routes use `lb://` URIs (e.g., `lb://wms`) for client-side load-balanced routing across all healthy instances of a service.
 - **Static targets** (`standalone` profile): routes use fixed HTTP URLs (e.g., `http://wms:8080`), useful for Docker Compose or Kubernetes deployments without a discovery server.
 
-Routes are defined in `config/gateway.yml`.
+Routes are defined in `etc/geoserver/gateway.yml`.
 
 ## Custom Filters
 
@@ -84,6 +84,27 @@ filters:
 
 Supports negation: `RouteProfile=!production,404` proceeds only when the `production` profile is *not* active.
 
+### OwsNoService
+
+Answers an OWS request with the exception report GeoServer gives for an unknown service, instead of forwarding
+it: `No service: ( CSW )` for a request naming the `CSW` service, `No service: ( OWS )` for a request naming none.
+
+The routes send an `/ows` request to the service it names. The gateway cannot tell which OWS services are
+deployed to hand the other requests to one of them. A route with this filter answers them:
+
+```yaml
+- id: ows_no_service
+  uri: no://op
+  predicates:
+    - Path=${basepath}/ows,${basepath}/{workspace}/ows,${basepath}/{workspace}/{layer}/ows
+  filters:
+    - SecureHeaders
+    - OwsNoService
+```
+
+Place the route after the routes of the OWS services, the REST API and GeoWebCache. A path such as
+`/rest/workspaces/ows` matches the last pattern too, and the order of the routes keeps it with the REST API.
+
 ## Custom Predicates
 
 ### RegExpQuery
@@ -98,6 +119,12 @@ predicates:
 ```
 
 If the value regex is omitted or blank, only the presence of a matching parameter name is required.
+
+A POST request to an `/ows` endpoint can name its service in the body instead of the query string: in a form
+field, or in the `service` attribute of the request element of an XML document. When the query string names
+no service, the gateway reads it from the body and `RegExpQuery` matches it as the `service` parameter. The
+gateway reads the first 8 KB of an XML body for that, and forwards the request unchanged. When the query
+string names a service, the body is not read.
 
 ## Backend Response Content-Type
 
@@ -154,7 +181,7 @@ address.
 
 ### Service Targets
 
-Service targets are defined at the top of `config/gateway.yml`:
+Service targets are defined at the top of `etc/geoserver/gateway.yml`:
 
 ```yaml
 targets:

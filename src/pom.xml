@@ -23,20 +23,20 @@
     <!-- ================================ -->
     <!-- Project version management       -->
     <!-- ================================ -->
-    <spring-cloud.version>2025.1.3</spring-cloud.version>
-    <spring-boot.version>4.1.2</spring-boot.version>
+    <spring-cloud.version>2026.0.0</spring-cloud.version>
+    <spring-boot.version>4.2.0</spring-boot.version>
     <!-- match upstream geoserver dependencies -->
-    <spring.version>7.0.10</spring.version>
-    <spring.security.version>7.1.2</spring.security.version>
-    <spring-integration.version>7.1.2</spring-integration.version>
+    <spring.version>7.1.0</spring.version>
+    <spring.security.version>7.2.0</spring.security.version>
+    <spring-integration.version>7.2.0</spring-integration.version>
 
     <gs.version>3.1.0-CLOUD-SNAPSHOT</gs.version>
-    <gt.version>36-SNAPSHOT</gt.version>
+    <gt.version>36.0-SNAPSHOT</gt.version>
     <wicket.version>10.12.0</wicket.version>
-    <acl.version>3.0.5</acl.version>
-    <cloud-dependencies-bom.version>1.1.0</cloud-dependencies-bom.version>
+    <acl.version>3.1.0-RC1</acl.version>
+    <cloud-dependencies-bom.version>1.1.1</cloud-dependencies-bom.version>
     <tileverse-geoserver.version>3.1-SNAPSHOT</tileverse-geoserver.version>
-    <tileverse.version>2.1.2</tileverse.version>
+    <tileverse.version>2.2.0-M1</tileverse.version>
     <jackson.version>3.3.0</jackson.version>
     <jackson2.version>2.23.0</jackson2.version>
 
@@ -46,19 +46,14 @@
     <java.sdk.version>25</java.sdk.version>
 
     <!-- dependency versions -->
-    <postgresql.version>42.7.13</postgresql.version>
+    <postgresql.version>42.7.14</postgresql.version>
     <httpclient5.version>5.6.5</httpclient5.version>
     <httpcore5.version>5.4.4</httpcore5.version>
     <asm.version>9.11.1</asm.version>
-    <!--
-     pinned ahead of the 5.30.0 managed by spring-boot-dependencies 4.1.2. Remove this
-     property and the matching dependencyManagement entry once the managed version catches up.
-    -->
-    <rabbit-amqp-client.version>5.35.0</rabbit-amqp-client.version>
     <lombok.version>1.18.48</lombok.version>
     <mapstruct.version>1.6.3</mapstruct.version>
     <zstd-jni.version>1.5.7-20</zstd-jni.version>
-    <testcontainers.version>2.0.4</testcontainers.version>
+    <testcontainers.version>2.0.5</testcontainers.version>
     <fork.javac>false</fork.javac>
     <maven.compiler.release>${java.version}</maven.compiler.release>
     <checkstyle.skip>false</checkstyle.skip>
@@ -182,6 +177,14 @@
         <scope>import</scope>
       </dependency>
       <dependency>
+        <!-- last import: it only manages what the BOMs above do not, such as brotli4j -->
+        <groupId>io.tileverse</groupId>
+        <artifactId>tileverse-dependencies</artifactId>
+        <version>${tileverse.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
         <groupId>org.projectlombok</groupId>
         <artifactId>lombok</artifactId>
         <version>${lombok.version}</version>
@@ -201,12 +204,6 @@
         <groupId>org.apache.httpcomponents.client5</groupId>
         <artifactId>httpclient5</artifactId>
         <version>${httpclient5.version}</version>
-      </dependency>
-      <dependency>
-        <!-- explicit entry required, a property alone cannot override an imported BOM -->
-        <groupId>com.rabbitmq</groupId>
-        <artifactId>amqp-client</artifactId>
-        <version>${rabbit-amqp-client.version}</version>
       </dependency>
       <dependency>
         <groupId>net.datafaker</groupId>
@@ -662,6 +659,16 @@
       </dependency>
       <dependency>
         <groupId>org.geoserver.extension</groupId>
+        <artifactId>gs-sec-oidc-core</artifactId>
+        <version>${gs.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.geoserver.extension</groupId>
+        <artifactId>gs-sec-oidc-web</artifactId>
+        <version>${gs.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.geoserver.extension</groupId>
         <artifactId>gs-app-schema-core</artifactId>
         <version>${gs.version}</version>
         <exclusions>
@@ -684,6 +691,11 @@
       <dependency>
         <groupId>io.tileverse.geoserver</groupId>
         <artifactId>tileverse-geoserver-parquetry</artifactId>
+        <version>${tileverse-geoserver.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.tileverse.geoserver</groupId>
+        <artifactId>tileverse-geoserver-cog</artifactId>
         <version>${tileverse-geoserver.version}</version>
       </dependency>
       <!-- GeoServer Cloud Extensions -->
@@ -1244,12 +1256,6 @@
           </dependency>
           <dependency>
             <!-- match upstream geoserver -->
-            <groupId>com.jayway.jsonpath</groupId>
-            <artifactId>json-path</artifactId>
-            <version>3.0.0</version>
-          </dependency>
-          <dependency>
-            <!-- match upstream geoserver -->
             <groupId>jakarta.activation</groupId>
             <artifactId>jakarta.activation-api</artifactId>
             <version>2.1.4</version>
@@ -1267,22 +1273,16 @@
             <version>4.0.5</version>
           </dependency>
           <dependency>
-            <!-- match upstream geoserver -->
-            <groupId>net.minidev</groupId>
-            <artifactId>json-smart</artifactId>
-            <version>2.6.1</version>
+            <!-- match upstream geoserver, Spring Security 7.2 declares 10.9.1 -->
+            <groupId>com.nimbusds</groupId>
+            <artifactId>nimbus-jose-jwt</artifactId>
+            <version>10.10</version>
           </dependency>
           <dependency>
             <!-- match jaxb-core and txw2 from spring-boot-dependencies -->
             <groupId>org.glassfish.jaxb</groupId>
             <artifactId>jaxb-runtime</artifactId>
             <version>4.0.9</version>
-          </dependency>
-          <dependency>
-            <!-- declared by tileverse, parquetry and geoserver-acl; spring-boot-dependencies manages 3.2.4 -->
-            <groupId>com.github.ben-manes.caffeine</groupId>
-            <artifactId>caffeine</artifactId>
-            <version>3.3.1</version>
           </dependency>
           <dependency>
             <!--
