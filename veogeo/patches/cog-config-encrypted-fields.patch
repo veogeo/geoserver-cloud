@@ -19,7 +19,7 @@ diff --git a/src/config/geoserver-configuration/src/main/java/org/geoserver/conf
  @TranspileXmlConfig(
          locations = "jar:gs-cog-.*!/applicationContext.xml",
 -        excludes = {"COGGeoTIFFExclusionFilter", "CogGeotiffStorePanel", "CogSettingsPanel"})
-+        excludes = {"COGGeoTIFFExclusionFilter", "CogGeotiffStorePanel", "CogSettingsPanel", "CogEncryptedFieldsProvider"})
++        excludes = {"COGGeoTIFFExclusionFilter", "CogGeotiffStorePanel", "CogSettingsPanel", "cogEncryptedFieldsProvider"})
  @Import(COGConfiguration_Generated.class)
 -public class COGConfiguration {}
 +public class COGConfiguration {
@@ -31,7 +31,7 @@ diff --git a/src/config/geoserver-configuration/src/main/java/org/geoserver/conf
 +                    || !"GeoTIFF".equalsIgnoreCase(storeInfo.getType())) {
 +                return Collections.emptySet();
 +            }
-+            Map<String, Serializable> connectionParameters = info.getConnectionParameters();
++            Map<String, Serializable> connectionParameters = storeInfo.getConnectionParameters();
 +            return connectionParameters != null && connectionParameters.containsKey("password")
 +                    ? Collections.singleton("password")
 +                    : Collections.emptySet();
