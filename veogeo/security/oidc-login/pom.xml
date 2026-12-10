@@ -88,7 +88,13 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
         <configuration>
+          <!-- Match the Spring BOM even when GeoServer extensions bring older transitive versions. -->
+          <annotationProcessorPathsUseDepMgmt>true</annotationProcessorPathsUseDepMgmt>
           <annotationProcessorPaths>
+            <path>
+              <groupId>org.springframework</groupId>
+              <artifactId>spring-core</artifactId>
+            </path>
             <path>
               <groupId>org.projectlombok</groupId>
               <artifactId>lombok</artifactId>
