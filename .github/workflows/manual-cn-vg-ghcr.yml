@@ -66,6 +66,13 @@ jobs:
           acl_version_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-version-3.0.5.patch"
           git -C "$geoserver_dir" apply --check "$acl_version_patch_file"
           git -C "$geoserver_dir" apply "$acl_version_patch_file"
+          # Backport GeoServer #10214: pgconfig already maps and tests the native GWC memory cache flag.
+          gwc_memory_cache_commit=78c033c07df3ababd3d254ccde16ee93a9d8f689
+          gwc_memory_cache_patch="$RUNNER_TEMP/geoserver-gwc-memory-cache.patch"
+          git -C "$geoserver_dir" fetch --no-tags --depth=2 origin "$gwc_memory_cache_commit"
+          git -C "$geoserver_dir" diff --no-ext-diff --binary "$gwc_memory_cache_commit^" "$gwc_memory_cache_commit" > "$gwc_memory_cache_patch"
+          git -C "$geoserver_dir" apply --check "$gwc_memory_cache_patch"
+          git -C "$geoserver_dir" apply "$gwc_memory_cache_patch"
           cog_config_patch_file="$GITHUB_WORKSPACE/veogeo/patches/cog-config-encrypted-fields.patch"
           git -C "$GITHUB_WORKSPACE" apply --check "$cog_config_patch_file"
           git -C "$GITHUB_WORKSPACE" apply "$cog_config_patch_file"
