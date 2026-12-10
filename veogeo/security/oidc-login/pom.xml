@@ -90,10 +90,12 @@
         <configuration>
           <!-- Match the Spring BOM even when GeoServer extensions bring older transitive versions. -->
           <annotationProcessorPathsUseDepMgmt>true</annotationProcessorPathsUseDepMgmt>
-          <annotationProcessorPaths>
+          <!-- The parent defines Lombok; do not merge processor paths by list position. -->
+          <annotationProcessorPaths combine.self="override">
             <path>
               <groupId>org.springframework</groupId>
               <artifactId>spring-core</artifactId>
+              <version>${spring.version}</version>
             </path>
             <path>
               <groupId>org.projectlombok</groupId>
