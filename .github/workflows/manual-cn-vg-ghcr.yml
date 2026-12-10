@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 360
     strategy:
       fail-fast: false
+      max-parallel: 1
+
       matrix:
         include:
           - arch: amd64
