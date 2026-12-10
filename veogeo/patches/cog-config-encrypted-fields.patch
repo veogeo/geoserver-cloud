@@ -18,7 +18,7 @@ diff --git a/src/config/geoserver-configuration/src/main/java/org/geoserver/conf
 -        excludes = {"COGGeoTIFFExclusionFilter", "CogGeotiffStorePanel", "CogSettingsPanel"})
 +        excludes = {"COGGeoTIFFExclusionFilter", "CogGeotiffStorePanel", "CogSettingsPanel", "CogEncryptedFieldsProvider"})
  @Import(COGConfiguration_Generated.class)
-@@ -25,1 +31,14 @@
+@@ -25,1 +31,15 @@
 -public class COGConfiguration {}
 +public class COGConfiguration {
 +
