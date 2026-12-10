@@ -1,7 +1,10 @@
 diff --git a/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/community/cog/COGConfiguration.java b/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/community/cog/COGConfiguration.java
 --- a/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/community/cog/COGConfiguration.java
 +++ b/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/community/cog/COGConfiguration.java
-@@ -7,3 +7,9 @@
+@@ -5,6 +5,12 @@
+ 
+ package org.geoserver.configuration.community.cog;
+ 
 +import java.io.Serializable;
 +import java.util.Collections;
 +import java.util.Map;
@@ -11,14 +14,13 @@ diff --git a/src/config/geoserver-configuration/src/main/java/org/geoserver/conf
  import org.geoserver.spring.config.annotations.TranspileXmlConfig;
  import org.springframework.context.annotation.Configuration;
  import org.springframework.context.annotation.Import;
-@@ -20,5 +26,5 @@
+@@ -20,6 +26,21 @@
  @Configuration(proxyBeanMethods = false)
  @TranspileXmlConfig(
          locations = "jar:gs-cog-.*!/applicationContext.xml",
 -        excludes = {"COGGeoTIFFExclusionFilter", "CogGeotiffStorePanel", "CogSettingsPanel"})
 +        excludes = {"COGGeoTIFFExclusionFilter", "CogGeotiffStorePanel", "CogSettingsPanel", "CogEncryptedFieldsProvider"})
  @Import(COGConfiguration_Generated.class)
-@@ -25,1 +31,15 @@
 -public class COGConfiguration {}
 +public class COGConfiguration {
 +
