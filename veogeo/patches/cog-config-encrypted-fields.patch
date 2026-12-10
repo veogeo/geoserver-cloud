@@ -38,3 +38,30 @@ diff --git a/src/config/geoserver-configuration/src/main/java/org/geoserver/conf
 +        };
 +    }
 +}
+diff --git a/src/pom.xml b/src/pom.xml
+index f23c4ca..8ca96c9 100644
+--- a/src/pom.xml
++++ b/src/pom.xml
+@@ -94,6 +94,22 @@
+         <type>pom</type>
+         <scope>import</scope>
+       </dependency>
++      <!-- Align the CEL runtime shared by Google Cloud Storage and its Monitoring transport. -->
++      <dependency>
++        <groupId>dev.cel</groupId>
++        <artifactId>common</artifactId>
++        <version>0.13.1</version>
++      </dependency>
++      <dependency>
++        <groupId>dev.cel</groupId>
++        <artifactId>protobuf</artifactId>
++        <version>0.13.1</version>
++      </dependency>
++      <dependency>
++        <groupId>dev.cel</groupId>
++        <artifactId>runtime</artifactId>
++        <version>0.13.1</version>
++      </dependency>
+       <!-- Cloud SDK dependency management (Azure, GCS, AWS SDK v2) with Netty exclusions -->
+       <dependency>
+         <groupId>io.tileverse</groupId>
