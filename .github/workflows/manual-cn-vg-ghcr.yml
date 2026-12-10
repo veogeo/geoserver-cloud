@@ -161,7 +161,7 @@ jobs:
           # Publish in dependency order so GHCR can mount shared layers from completed base images.
           push_with_retry docker-build/base-images.yml jre
           push_with_retry docker-build/base-images.yml spring-boot
-          push_with_retry docker-build/base-images.yml geoserver-common
+          # no geoserver-common service exists in base-images.yml
           push_with_retry docker-build/infrastructure.yml
           push_with_retry docker-build/geoserver.yml
 
@@ -199,7 +199,7 @@ jobs:
           images=(
             gs-cloud-base-jre
             gs-cloud-base-spring-boot
-            gs-cloud-base-geoserver-image
+            geoserver
             geoserver-cloud-config
             geoserver-cloud-gateway
             geoserver-cloud-wfs
