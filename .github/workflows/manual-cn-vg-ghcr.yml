@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: manual-cn-vg-ghcr-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-and-push:
