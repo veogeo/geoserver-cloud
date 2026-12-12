@@ -11,6 +11,11 @@
   <name>restconfig-service</name>
   <dependencies>
     <dependency>
+      <groupId>org.geoserver.extension</groupId>
+      <artifactId>gs-sldservice</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
       <!-- the application: this module adds the main class and the settings of the service -->
       <groupId>org.geoserver.cloud.apps</groupId>
       <artifactId>gs-cloud-geoserver</artifactId>
@@ -22,4 +27,27 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.9.0</version>
+        <executions>
+          <execution>
+            <id>stage-sldservice-library</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>copy-dependencies</goal>
+            </goals>
+            <configuration>
+              <includeScope>runtime</includeScope>
+              <includeArtifactIds>gs-sldservice</includeArtifactIds>
+              <outputDirectory>${project.build.directory}/sldservice-libs</outputDirectory>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>
