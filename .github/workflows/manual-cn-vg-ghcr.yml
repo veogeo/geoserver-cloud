@@ -114,6 +114,8 @@ jobs:
           docker export "$archive" | tar -tf - > /tmp/restconfig-files.txt
           grep -Eq '^opt/app/bin/BOOT-INF/lib/gs-sldservice-[^/]+\.jar$' /tmp/restconfig-files.txt
           grep -Eq '^opt/app/bin/BOOT-INF/classes/org/geoserver/cloud/geoserver/restconfig/SldServiceConfiguration.class$' /tmp/restconfig-files.txt
+          docker cp "$archive:/opt/app/bin/BOOT-INF/lib/xom-1.3.9.jar" /tmp/xom-1.3.9.jar
+          jar tf /tmp/xom-1.3.9.jar | grep -Fxq 'nu/xom/Node.class'
 
       - name: Add OIDC, WebUI printing, and multidimensional overlays to service images
         run: ./veogeo/build-overlays.sh

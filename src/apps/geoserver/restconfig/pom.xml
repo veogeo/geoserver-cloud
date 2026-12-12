@@ -42,7 +42,7 @@
             </goals>
             <configuration>
               <includeScope>runtime</includeScope>
-              <includeArtifactIds>gs-sldservice</includeArtifactIds>
+              <includeArtifactIds>gs-sldservice,xom</includeArtifactIds>
               <outputDirectory>${project.build.directory}/sldservice-libs</outputDirectory>
             </configuration>
           </execution>
