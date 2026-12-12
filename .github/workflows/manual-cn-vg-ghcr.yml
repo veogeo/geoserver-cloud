@@ -2,6 +2,13 @@ name: Manual cn-vg build to GHCR
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - cn-vg
+    paths:
+      - .github/workflows/manual-cn-vg-ghcr.yml
+      - src/apps/geoserver/restconfig/**
+      - src/pom.xml
 
 permissions:
   contents: read
