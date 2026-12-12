@@ -1,5 +1,5 @@
 /* (c) 2026 VeoGeo - GeoServer Cloud SLDService integration. */
-package org.geoserver.cloud.restconfig;
+package org.geoserver.cloud.geoserver.restconfig;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ImportResource;
