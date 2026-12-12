@@ -1,4 +1,40 @@
-# VeoGeo overlay changelog
+# VeoGeo changelog
+
+## 2026-12-12 — Keep SLDService integration in VeoGeo build patches
+
+### Why
+
+Classification requests reached GeoServer's SLDService but failed with
+`NoClassDefFoundError: nu/xom/Node`. The REST image did not contain XOM, and the
+previous fix had put project-specific SLDService wiring directly into GeoServer
+Cloud source files. This change moves that wiring back into VeoGeo's build-only
+patch so the upstream checkout stays clean.
+
+### Changes
+
+- Restored `src/apps/geoserver/restconfig/.dockerignore`, `Dockerfile`, and
+  `pom.xml`, plus the root `src/pom.xml`, to their pre-integration upstream
+  state. Removed the directly added SLDService configuration class and XML
+  resource from `src/`.
+- Restored the VeoGeo-owned `restconfig/sldservice` Maven module, its Java/XML
+  configuration, build helper, documentation, and parent POM registration.
+- Updated `patches/restconfig-sldservice-dependency.patch` to add the VeoGeo
+  SLDService module and stage `gs-sldservice`, the VeoGeo integration JAR, and
+  XOM 1.3.9 into the REST application image.
+- Updated `manual-cn-vg-ghcr.yml` to apply that patch in the disposable Actions
+  checkout and verify the packaged integration JAR and `nu/xom/Node.class`.
+- Added `patches/README.md` with patch ordering, purpose, rationale, and
+  instructions; updated this overlay guide.
+
+### Verification and activation
+
+- `git apply --check` must pass for the SLDService patch against the pinned
+  GeoServer Cloud source before the build.
+- The multi-architecture Actions build must verify the SLDService JAR and
+  `xom-1.3.9.jar` in the REST image.
+- Deploy only the resulting immutable image set through the existing GeoNoXT
+  Cloud Run process; confirm authenticated dataset classification through
+  `/gsxt` and direct GeoServer WMS capabilities.
 
 ## 2026-11-30 — Register GeoServer Printing in the Cloud WebUI
 

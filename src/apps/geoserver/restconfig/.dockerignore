@@ -3,4 +3,3 @@
 !target/
 target/*
 !target/classes/
-!target/sldservice-libs/
