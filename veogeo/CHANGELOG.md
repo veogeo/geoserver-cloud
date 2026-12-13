@@ -36,6 +36,34 @@ patch so the upstream checkout stays clean.
   Cloud Run process; confirm authenticated dataset classification through
   `/gsxt` and direct GeoServer WMS capabilities.
 
+### Completed build and deployment
+
+- GeoServer Cloud source repository: `veogeo/geoserver-cloud`, branch `cn-vg`,
+  commit `1a5e1ee633bcd6f49d17b026d07f43df029dabfa`.
+- GitHub Actions run
+  [49038604621](https://github.com/veogeo/geoserver-cloud/actions/runs/49038604621)
+  passed amd64, arm64, SLDService/XOM image assertions, and multi-architecture
+  manifest publication.
+- The eight linux/amd64 image digests are recorded in GeoNoXT's
+  `deployments/cloud-run/overlays/geonode-cloud-runtime/environment.lock.json`.
+  They were mirrored from the same GHCR tag by
+  `deployments/cloud-run/mirror-geoserver-cloud-images.sh` and verified at
+  Artifact Registry.
+- The GeoNoXT environment-lock verifier passed before deployment. OpenTofu
+  planned and applied one in-place Cloud Run service update: zero resources
+  added, one changed, zero destroyed.
+- Cloud Run revision `geonoxt-dev-geoserver-00041-pzr` became Ready and receives
+  100% of traffic. REST configuration, WFS, WMS, WCS, WPS, WebUI, GWC, and the
+  gateway logged successful startup. No `NoClassDefFoundError` or
+  `nu/xom/Node` error was found in the revision logs.
+- Direct WMS, WFS, and WCS GetCapabilities returned HTTP 200. The dataset 7
+  GSXT classification endpoint returned HTTP 401 without authentication, as
+  expected. The authenticated classify operation was previously confirmed in
+  the user's browser; no browser JWT was available to replay it in this run.
+- GeoServer Cloud upstream source files are restored; `git diff HEAD -- src` is
+  empty. GeoServer submodule `201f1f88eba52a92a755c0a8db636ffe5bb1940c` is
+  clean. The pre-existing untracked local `config/` directory was preserved.
+
 ## 2026-11-30 — Register GeoServer Printing in the Cloud WebUI
 
 ### Problem
