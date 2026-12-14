@@ -1,7 +1,7 @@
 diff --git a/src/starters/spring-boot/src/main/resources/geoserver_spring_cloud_profiles.yml b/src/starters/spring-boot/src/main/resources/geoserver_spring_cloud_profiles.yml
 --- a/src/starters/spring-boot/src/main/resources/geoserver_spring_cloud_profiles.yml
 +++ b/src/starters/spring-boot/src/main/resources/geoserver_spring_cloud_profiles.yml
-@@ -79,6 +79,12 @@ spring:
+@@ -79,4 +79,10 @@
      stream:
        default-binder: pubsub
 +      gcp:
