@@ -1,5 +1,36 @@
 # VeoGeo changelog
 
+## 2026-12-14 — Repair the Pub/Sub TTL patch and deploy the new image set
+
+### Failure and correction
+
+- GeoServer Cloud Actions run `49193468143` failed before build because `veogeo/patches/pubsub-anonymous-subscription-expiration.patch` had an invalid hunk count at line 15.
+- Fixed the hunk header in the local `veogeo/geoserver-cloud` checkout. The patch now passes `git apply --check` and `git diff --check` against the pinned GeoServer Cloud source. No project change was applied to `src/` or `geoserver_submodule/geoserver`.
+- Local VeoGeo commit: `33392dc695b9f812745dff756bbca36145723de7` (`fix(pubsub): correct subscription TTL patch hunk`).
+
+### Actions build
+
+- GeoServer Cloud source: `veogeo/geoserver-cloud`, branch `cn-vg`, source commit `1a5e1ee633bcd6f49d17b026d07f43df029dabfa`.
+- VeoGeo build commit/tag: `33392dc695b9f812745dff756bbca36145723de7` / `cn-vg-33392dc695b9f812745dff756bbca36145723de7`.
+- [Actions run 49209114015](https://github.com/veogeo/geoserver-cloud/actions/runs/49209114015) passed the amd64 and arm64 builds, full test suite, isolated patch application, packaged REST-profile assertion for `ttl: 8d`, image publication, and multiarchitecture manifests.
+- The exact linux/amd64 Artifact Registry image digests are pinned in `deployments/cloud-run/overlays/geonode-cloud-runtime/environment.lock.json`; the ACL image remains the separately pinned `cloudrun-cn-vg-dcbef624f17b6e7d6c09864f698503dc4670475a` image.
+
+### GeoNoXT image and Cloud Run activation
+
+- Rebuilt the active GeoNoXT checkout locally at `e78e8e5c16d439194415bc30dfc1463e7d350fee`, using the lock-pinned GeoNode base and MapStore wheel. The MapStore client source remains `4410f320c22a615b88938c97f34656e0c1bf965b`; its MapStore2 submodule remains `de200ae0bce68bd24e146e84acd981d48115e5ea`.
+- GeoNoXT image tag: `thumbnail-persist-from-location-e78e8e5c-20261214`. Artifact Registry OCI index digest: `sha256:121e97f7f288c40a8f705fae789c3bd19b919a163ec2c43439760f9989e46a59`; Cloud Run linux/amd64 manifest: `sha256:4bcb93329ac2df309a69178088e50d3aefac3208d45d59cf2dbaea30e6cc2348`.
+- Updated the GeoNoXT environment lock, Terraform image tags, and local-storage image references to the exact Actions image set. Added `SPRING_CLOUD_STREAM_GCP_PUBSUB_DEFAULT_CONSUMER_EXPIRATION_POLICY_TTL=8d` to the Cloud Run ACL container.
+- OpenTofu plan/application changed the GeoNoXT and GeoServer Cloud services in place: 0 resources added, 2 changed, 0 destroyed. No Pub/Sub subscription or message was deleted or drained. GeoServer Cloud stays at minimum 1 / maximum 2 instances.
+- GeoNoXT revision `geonoxt-dev-geonode-1a7cdd94-f0f3ab` and GeoServer revision `geonoxt-dev-geoserver-00042-ngl` reached Ready and receive 100% of traffic.
+
+### Verification and remaining issue
+
+- Read-only GCP GETs returned HTTP 200 for GeoNoXT `/`, `/catalogue/`, `/api/v2/reqrules`, resource 7 thumbnail (58,465-byte JPEG with `private, no-store`), `/gsxt/pdf/info.json`, GeoServer WMS/WFS/WCS GetCapabilities, and the GeoServer WebUI.
+- Firefox opened the catalogue dataset and rendered its map with direct browser requests to the deployed GeoServer `/ows`; observed WMS requests returned HTTP 200. Cold-start tiles took about 6–8 seconds; subsequent requests were under one second.
+- During GeoServer scale-out, logs recorded `CannotGetJdbcConnectionException`, `CannotAcquireLockException` for `global_datadir_lock`, a WMS container exit code 255, and a single Cloud Run 503 after 187 seconds. Cloud SQL reported `RUNNABLE`; the temporary pgconfig connection failure's root cause is not established. The last observed pgconfig error was at 2026-12-14 07:08 UTC; afterward the revision remained Ready and the direct GET checks passed.
+- Pub/Sub currently has 157 anonymous GeoServer subscriptions: 136 still have the pre-existing 31-day TTL and 21 have the new 8-day TTL. The new policy does not retroactively change old subscriptions. They and their queued messages were preserved; do not delete or drain them as part of this fix.
+- Authenticated style classification and a thumbnail write were not repeated in this deployment verification. Treat those write paths and continued GeoServer connection stability as follow-up checks, not verified outcomes.
+
 ## 2026-12-13 — Bound anonymous Pub/Sub subscription lifetime
 
 ### Why
