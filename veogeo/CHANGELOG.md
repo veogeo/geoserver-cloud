@@ -1,5 +1,25 @@
 # VeoGeo changelog
 
+## 2026-12-13 — Bound anonymous Pub/Sub subscription lifetime
+
+### Why
+
+GeoServer Cloud logs showed repeated Pub/Sub deadline failures and JDBC connection errors while anonymous event-bus subscriptions accumulated. The evidence links the subscription buildup with reset/reload pressure, but it does not by itself prove a single root cause. The outage requires runtime verification after this change.
+
+### Changes
+
+- Added pubsub-anonymous-subscription-expiration.patch for the pinned GeoServer Cloud source commit 1a5e1ee633bcd6f49d17b026d07f43df029dabfa. It sets an eight-day TTL for newly created default consumer subscriptions, longer than the configured seven-day message retention.
+- Updated manual-cn-vg-ghcr.yml to check and apply the patch only in the disposable Actions checkout, then inspect the REST image's gs-cloud-spring-boot-starter resource for ttl: 8d.
+- Added the matching expiration-policy environment setting to the GeoNoXT Cloud Run ACL configuration. Existing subscriptions and queued messages are not deleted or drained. The setting applies to subscriptions provisioned with it; it does not retroactively update existing subscriptions.
+- Documented patch purpose, source commit, order, rationale, and verification in patches/README.md.
+
+### Verification and activation
+
+- VeoGeo documentation commit: e025e0a4a729549e8e4065937e4d7942c17418d6.
+- VeoGeo Actions workflow commit: af0aa1357c3222572a7f73fe596b25b319c8e333.
+- GitHub Actions build, immutable image provenance update, local GeoNoXT image build, environment-lock verification, Cloud Run deployment, and live runtime checks are pending. Do not treat source review as runtime verification.
+
+
 ## 2026-12-12 — Keep SLDService integration in VeoGeo build patches
 
 ### Why
