@@ -62,7 +62,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Apply build-only ACL, CSP, Bearer, SLDService, Pub/Sub, COG, CORS, and base-image patches
+      - name: Apply build-only ACL, CSP, Bearer, SLDService, WPS, Pub/Sub, COG, CORS, and base-image patches
         shell: bash
         run: |
           set -euo pipefail
@@ -89,6 +89,9 @@ jobs:
           sldservice_patch_file="$GITHUB_WORKSPACE/veogeo/patches/restconfig-sldservice-dependency.patch"
           git -C "$GITHUB_WORKSPACE" apply --check "$sldservice_patch_file"
           git -C "$GITHUB_WORKSPACE" apply "$sldservice_patch_file"
+          wps_download_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-download-estimator.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$wps_download_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$wps_download_patch_file"
           pubsub_patch_file="$GITHUB_WORKSPACE/veogeo/patches/pubsub-anonymous-subscription-expiration.patch"
           git -C "$GITHUB_WORKSPACE" apply --check "$pubsub_patch_file"
           git -C "$GITHUB_WORKSPACE" apply "$pubsub_patch_file"
@@ -127,6 +130,15 @@ jobs:
           docker cp "$archive:/$starter_jar" /tmp/geoserver-cloud-spring-boot-starter.jar
           unzip -p /tmp/geoserver-cloud-spring-boot-starter.jar geoserver_spring_cloud_profiles.yml > /tmp/geoserver_spring_cloud_profiles.yml
           grep -F -A 8 'default-binder: pubsub' /tmp/geoserver_spring_cloud_profiles.yml | grep -Fq 'ttl: 8d'
+
+      - name: Verify DownloadEstimator is packaged in the WPS image
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="${{ steps.image-meta.outputs.repository }}/geoserver-cloud-wps:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}"
+          archive="$(docker create "$image")"
+          trap 'docker rm -f "$archive" >/dev/null 2>&1 || true' EXIT
+          docker export "$archive" | tar -tf - | grep -Eq '^opt/app/bin/BOOT-INF/lib/gs-wps-download-[^/]+\.jar$'
 
 
       - name: Add OIDC, WebUI printing, and multidimensional overlays to service images

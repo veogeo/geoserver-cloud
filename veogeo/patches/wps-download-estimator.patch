@@ -1,0 +1,13 @@
+--- a/src/apps/geoserver/wps/pom.xml
++++ b/src/apps/geoserver/wps/pom.xml
+@@ -17,6 +17,10 @@
+       <version>${project.version}</version>
+     </dependency>
+     <dependency>
++      <groupId>org.geoserver.extension</groupId>
++      <artifactId>gs-wps-download</artifactId>
++    </dependency>
++    <dependency>
+       <groupId>org.springframework.boot</groupId>
+       <artifactId>spring-boot-resttestclient</artifactId>
+       <scope>test</scope>

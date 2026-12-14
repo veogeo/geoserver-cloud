@@ -9,13 +9,18 @@ The order is defined by .github/workflows/manual-cn-vg-ghcr.yml:
 1. cog-config-encrypted-fields.patch preserves encrypted COG connection fields through configuration transpilation.
 2. service-bearer-auth-apps.patch registers the VeoGeo Bearer validator in service applications.
 3. restconfig-sldservice-dependency.patch packages GeoServer SLDService, the VeoGeo REST configuration integration, and XOM 1.3.9. XOM supplies nu.xom.Node, required by classification generation.
-4. pubsub-anonymous-subscription-expiration.patch sets an eight-day TTL for newly provisioned default Pub/Sub consumer subscriptions. The configured message retention is seven days, so the TTL exceeds retention. Pub/Sub applies this policy to subscriptions created with the setting; it does not rewrite existing subscriptions. This change does not delete existing subscriptions or queued messages.
-5. gateway-cors-preflight-cache.patch keeps gateway CORS preflight handling compatible with browser requests.
-6. base-image-apt-https-retries.patch uses HTTPS package sources and retries during base-image package installation.
-7. test-datadir-temp-cleanup.patch removes test data directories reliably after tests.
+4. wps-download-estimator.patch includes GeoServer's existing gs-wps-download extension in the WPS service runtime so gs:DownloadEstimator is registered. The workflow verifies the JAR in the WPS image after make.
+5. pubsub-anonymous-subscription-expiration.patch sets an eight-day TTL for newly provisioned default Pub/Sub consumer subscriptions. The configured message retention is seven days, so the TTL exceeds retention. Pub/Sub applies this policy to subscriptions created with the setting; it does not rewrite existing subscriptions. This change does not delete existing subscriptions or queued messages.
+6. gateway-cors-preflight-cache.patch keeps gateway CORS preflight handling compatible with browser requests.
+7. base-image-apt-https-retries.patch uses HTTPS package sources and retries during base-image package installation.
+8. test-datadir-temp-cleanup.patch removes test data directories reliably after tests.
 
 ## Pub/Sub patch provenance and verification
 
 Target source: GeoServer Cloud commit 1a5e1ee633bcd6f49d17b026d07f43df029dabfa, pinned in deployments/cloud-run/overlays/geonode-cloud-runtime/environment.lock.json. Actions must run git apply --check, apply the patch only in its isolated build checkout, and verify the packaged Spring profile contains ttl: 8d. The ACL Cloud Run container receives the same TTL through the GeoNoXT Terraform overlay. Existing subscriptions and their messages are preserved; this setting governs newly provisioned subscriptions.
 
 GeoServer submodule patches are listed and applied separately by the same workflow. Keep upstream source checkouts clean: make product changes in VeoGeo patches or overlays, and document purpose, source version, application order, and verification here and in CHANGELOG.md.
+
+## DownloadEstimator patch provenance and verification
+
+Target source: GeoServer Cloud commit 68e2506203f2ef7cea1dcb81b5b5b2502c3a9622 and its pinned GeoServer submodule revision. Purpose: put the existing gs-wps-download extension on the WPS app classpath. Rationale: runtime logs report No such process: gs:DownloadEstimator; the extension is built by the source's release profile, but src/apps/geoserver/wps did not depend on it. Application order: after restconfig-sldservice-dependency.patch and before pubsub-anonymous-subscription-expiration.patch. Verification: the workflow checks patch applicability, runs the full make build/test job, then verifies gs-wps-download-*.jar in the WPS image. Runtime verification requires a subsequent deployment.
