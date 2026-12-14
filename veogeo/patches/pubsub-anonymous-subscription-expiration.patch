@@ -1,0 +1,14 @@
+diff --git a/src/starters/spring-boot/src/main/resources/geoserver_spring_cloud_profiles.yml b/src/starters/spring-boot/src/main/resources/geoserver_spring_cloud_profiles.yml
+--- a/src/starters/spring-boot/src/main/resources/geoserver_spring_cloud_profiles.yml
++++ b/src/starters/spring-boot/src/main/resources/geoserver_spring_cloud_profiles.yml
+@@ -79,6 +79,12 @@ spring:
+     stream:
+       default-binder: pubsub
++      gcp:
++        pubsub:
++          default:
++            consumer:
++              expiration-policy:
++                ttl: 8d
+       # Prevents Stream from treating every java Function bean as a Pub/Sub queue
+       function.autodetect: false
