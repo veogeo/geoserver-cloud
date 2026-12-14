@@ -9,6 +9,8 @@ on:
       - .github/workflows/manual-cn-vg-ghcr.yml
       - src/apps/geoserver/restconfig/**
       - src/pom.xml
+      - veogeo/patches/**
+      - veogeo/CHANGELOG.md
 
 permissions:
   contents: read

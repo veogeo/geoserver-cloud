@@ -1,5 +1,13 @@
 # VeoGeo changelog
 
+## 2026-12-14 — Package DownloadEstimator in the shared runtime image
+
+### Fixed
+
+- Corrected `patches/wps-download-estimator.patch` after Actions run [49378918388](https://github.com/veogeo/geoserver-cloud/actions/runs/49378918388) passed Maven packaging and tests but failed its WPS image-content assertion. The first patch put `gs-wps-download` only in the WPS Maven app POM; the WPS Dockerfile inherits runtime libraries from the base `geoserver` image and copies only WPS classes, so that dependency never entered the image. The patch now adds `gs-wps-download` beside `gs-wps-core` in the shared `src/apps/geoserver/geoserver/pom.xml`, with `${gs.version}`.
+- Added `veogeo/patches/**` and `veogeo/CHANGELOG.md` to the manual cn-vg workflow push paths so a merged patch correction starts a build. Existing verifier remains strict and checks the JAR in the finished WPS image.
+- Source: `veogeo/geoserver-cloud`, `cn-vg` commit `0951985e267f68920db0d740a7937a9fce397690`; GeoServer submodule `201f1f88eba52a92a755c0a8db636ffe5bb1940c`. The source checkout and submodule remain unmodified; changes are confined to VeoGeo patch/docs/workflow. The failed run published no new images.
+
 ## 2026-12-14 — Restore WPS DownloadEstimator
 
 ### Fixed
