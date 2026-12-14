@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- Added `patches/wps-download-estimator.patch` to include GeoServer's existing `gs-wps-download` extension in the WPS service. The Actions workflow applies the patch in its isolated build context and checks that the JAR is present in the WPS image. Target source: GeoServer Cloud `68e2506203f2ef7cea1dcb81b5b5b2502c3a9622` plus its pinned GeoServer submodule. No upstream source or submodule files are changed. Build and runtime verification are pending.
+- Added `patches/wps-download-estimator.patch` to include GeoServer's existing `gs-wps-download` extension in the WPS service. The initial Actions build exposed that the extension version is not managed by the Cloud dependency BOM; the patch now sets `${gs.version}`, matching the GeoServer module version. Target source: GeoServer Cloud `68e2506203f2ef7cea1dcb81b5b5b2502c3a9622` and GeoServer submodule `201f1f88eba52a92a755c0a8db636ffe5bb1940c`. No upstream source or submodule files are changed. The failed build `49371295504` did not publish images; rerun and runtime verification are pending.
 
 ## 2026-12-14 — Repair the Pub/Sub TTL patch and deploy the new image set
 
