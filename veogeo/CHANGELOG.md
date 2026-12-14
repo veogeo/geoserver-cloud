@@ -48,7 +48,7 @@ GeoServer Cloud logs showed repeated Pub/Sub deadline failures and JDBC connecti
 
 - VeoGeo documentation commit: e025e0a4a729549e8e4065937e4d7942c17418d6.
 - VeoGeo Actions workflow commit: af0aa1357c3222572a7f73fe596b25b319c8e333.
-- GitHub Actions build, immutable image provenance update, local GeoNoXT image build, environment-lock verification, Cloud Run deployment, and live runtime checks are pending. Do not treat source review as runtime verification.
+- At the end of 2026-12-13, the GitHub Actions build, immutable image provenance update, local GeoNoXT image build, environment-lock verification, Cloud Run deployment, and live runtime checks were pending. They completed on 2026-12-14; see the entry above for exact provenance and results. Do not treat source review as runtime verification.
 
 
 ## 2026-12-12 — Keep SLDService integration in VeoGeo build patches
