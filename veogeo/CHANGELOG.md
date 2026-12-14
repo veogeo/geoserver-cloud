@@ -1,5 +1,11 @@
 # VeoGeo changelog
 
+## 2026-12-14 — Restore WPS DownloadEstimator
+
+### Fixed
+
+- Added `patches/wps-download-estimator.patch` to include GeoServer's existing `gs-wps-download` extension in the WPS service. The Actions workflow applies the patch in its isolated build context and checks that the JAR is present in the WPS image. Target source: GeoServer Cloud `68e2506203f2ef7cea1dcb81b5b5b2502c3a9622` plus its pinned GeoServer submodule. No upstream source or submodule files are changed. Build and runtime verification are pending.
+
 ## 2026-12-14 — Repair the Pub/Sub TTL patch and deploy the new image set
 
 ### Failure and correction
