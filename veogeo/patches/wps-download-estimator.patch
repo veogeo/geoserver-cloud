@@ -1,14 +1,14 @@
---- a/src/apps/geoserver/wps/pom.xml
-+++ b/src/apps/geoserver/wps/pom.xml
-@@ -17,6 +17,11 @@
-       <version>${project.version}</version>
+--- a/src/apps/geoserver/geoserver/pom.xml
++++ b/src/apps/geoserver/geoserver/pom.xml
+@@ -117,6 +117,11 @@
+       <groupId>org.geoserver.extension</groupId>
+       <artifactId>gs-wps-core</artifactId>
      </dependency>
-     <dependency>
++    <dependency>
 +      <groupId>org.geoserver.extension</groupId>
 +      <artifactId>gs-wps-download</artifactId>
 +      <version>${gs.version}</version>
 +    </dependency>
-+    <dependency>
-       <groupId>org.springframework.boot</groupId>
-       <artifactId>spring-boot-resttestclient</artifactId>
-       <scope>test</scope>
+     <!-- from gwc -->
+     <dependency>
+       <groupId>org.geoserver</groupId>
