@@ -1,5 +1,13 @@
 # VeoGeo changelog
 
+## 2026-12-14 — Fix WPS image verification pipe
+
+### Fixed
+
+- Actions run [49390784788](https://github.com/veogeo/geoserver-cloud/actions/runs/49390784788) built and tested the updated image on amd64 and arm64, then failed at the WPS JAR assertion with `tar: stdout: write error`. The verifier piped `tar -tf` directly into `grep -q`; `grep -q` stops reading as soon as it finds the expected JAR, which closes the pipe while `tar` is still writing. With `pipefail`, that successful match was reported as a failed step. The error indicates the expected path was found; the image build itself was not the failing part.
+- Changed the verifier to write the complete image file listing to `/tmp/wps-image-files.txt` first, then grep the saved listing. This preserves the strict JAR assertion while avoiding early pipe closure.
+- Source commit: `4eca6ce5050a9e909c97495dd61c4e7fb6fd9d27`; no upstream source or GeoServer submodule files were modified. A new Actions run is required to confirm this verifier change and publish images.
+
 ## 2026-12-14 — Package DownloadEstimator in the shared runtime image
 
 ### Fixed
