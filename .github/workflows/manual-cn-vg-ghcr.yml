@@ -140,7 +140,8 @@ jobs:
           image="${{ steps.image-meta.outputs.repository }}/geoserver-cloud-wps:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}"
           archive="$(docker create "$image")"
           trap 'docker rm -f "$archive" >/dev/null 2>&1 || true' EXIT
-          docker export "$archive" | tar -tf - | grep -Eq '^opt/app/bin/BOOT-INF/lib/gs-wps-download-[^/]+\.jar$'
+          docker export "$archive" | tar -tf - > /tmp/wps-image-files.txt
+          grep -Eq '^opt/app/bin/BOOT-INF/lib/gs-wps-download-[^/]+\.jar$' /tmp/wps-image-files.txt
 
 
       - name: Add OIDC, WebUI printing, and multidimensional overlays to service images
