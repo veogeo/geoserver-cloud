@@ -37,3 +37,10 @@ processor path, transpiles its context separately from WPS core, imports it
 for the WPS service, and adds a Spring startup test for
 `downloadEstimatorProcess`. The full Actions build must pass before
 deployment. Verify WPS capabilities and the download process in runtime.
+
+The transpiler cannot invoke protected GeoPackage and metadata PPIO
+constructors. Limit this import to the download extension status, configuration
+watcher, estimator and download process. Component scanning and the optional
+map, animation and PPIO beans are excluded. The startup test checks both
+download beans. The initial Actions run 49630557523 failed on the protected
+GeopkgRasterPPIO constructor.
