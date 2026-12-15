@@ -1,3 +1,10 @@
+## 2026-12-15 — Limit WPS download transpilation to supported beans
+
+Actions 49630557523 failed on the protected GeoPackage PPIO constructor.
+Import only the status, watcher, estimator and download process from the
+extension XML, skipping component scanning and optional PPIO, map and
+animation beans. The WPS startup test asserts both required process beans.
+
 ## 2026-12-15 — Register WPS download beans in Cloud Run
 
 The deployed WPS catalog lacked Download processes although the extension JAR
