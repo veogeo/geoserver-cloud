@@ -44,3 +44,14 @@ watcher, estimator and download process. Component scanning and the optional
 map, animation and PPIO beans are excluded. The startup test checks both
 download beans. The initial Actions run 49630557523 failed on the protected
 GeopkgRasterPPIO constructor.
+
+## WPS URL mapping and Mockito agent
+
+Apply `wps-url-mapping-mockito-agent.patch` after the download bean registration
+patch. The added download JAR made the WPS core wildcard ambiguous during XML
+transpilation. Pin URL and security mapping imports to the core JAR. The patch
+also resolves the managed Mockito core JAR with Maven Dependency Plugin 3.8.1
+and starts Surefire and Failsafe forks with it as a Java agent. Existing JVM
+and JaCoCo arguments remain in place. Target Cloud
+`57cf70e331f1749e611a6d36f7a85fca95811477`. Verify with the full Actions
+build, WPS capabilities tests and Mockito agent startup logs.

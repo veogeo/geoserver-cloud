@@ -1,0 +1,99 @@
+--- a/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/extension/wps/WPSUrlMappingConfiguration.java
++++ b/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/extension/wps/WPSUrlMappingConfiguration.java
+@@ -19,7 +19,7 @@
+  */
+ @Configuration(proxyBeanMethods = false)
+ @TranspileXmlConfig(
+-        locations = "jar:gs-wps-.*!/applicationContext.xml",
++        locations = "jar:gs-wps-core-.*!/applicationContext.xml",
+         includes = "wpsURLMapping",
+         publicAccess = true)
+ @Import(WPSUrlMappingConfiguration_Generated.class)
+--- a/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/extension/wps/WPSSecurityConfiguration.java
++++ b/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/extension/wps/WPSSecurityConfiguration.java
+@@ -10,12 +10,12 @@
+ import org.springframework.context.annotation.Import;
+
+ /**
+- * Transpiled java configuration for {@code jar:gs-wps-.*!/applicationSecurityContext.xml}
++ * Transpiled java configuration for {@code jar:gs-wps-core-.*!/applicationSecurityContext.xml}
+  *
+  * @see WPSSecurityConfiguration_Generated
+  * @since 3.0.0
+  */
+ @Configuration(proxyBeanMethods = false)
+-@TranspileXmlConfig(locations = "jar:gs-wps-.*!/applicationSecurityContext.xml")
++@TranspileXmlConfig(locations = "jar:gs-wps-core-.*!/applicationSecurityContext.xml")
+ @Import(WPSSecurityConfiguration_Generated.class)
+ public class WPSSecurityConfiguration {}
+--- a/src/pom.xml
++++ b/src/pom.xml
+@@ -884,6 +884,12 @@
+     </dependencies>
+   </dependencyManagement>
+   <dependencies>
++    <!-- Resolve the Mockito agent for every forked test JVM. -->
++    <dependency>
++      <groupId>org.mockito</groupId>
++      <artifactId>mockito-core</artifactId>
++      <scope>test</scope>
++    </dependency>
+     <dependency>
+       <groupId>org.projectlombok</groupId>
+       <artifactId>lombok</artifactId>
+@@ -1008,6 +1014,7 @@
+                 <forkCount>${forkCount}</forkCount>
+                 <reuseForks>false</reuseForks>
+                 <trimStackTrace>false</trimStackTrace>
++                <argLine>${argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+                 <systemPropertyVariables>
+                   <!-- remove when it's not necessary anymore for Java 25 -->
+                   <net.bytebuddy.experimental>true</net.bytebuddy.experimental>
+@@ -1025,7 +1032,7 @@
+             <skip>${surefire.skip}</skip>
+             <reuseForks>false</reuseForks>
+             <forkCount>${forkCount}</forkCount>
+-            <argLine>${argLine}</argLine>
++            <argLine>${argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+             <systemPropertyVariables>
+               <!-- remove when it's not necessary anymore for Java 25 -->
+               <net.bytebuddy.experimental>true</net.bytebuddy.experimental>
+@@ -1104,6 +1111,20 @@
+       </plugin>
+       <plugin>
+         <groupId>org.apache.maven.plugins</groupId>
++        <artifactId>maven-dependency-plugin</artifactId>
++        <version>3.8.1</version>
++        <executions>
++          <execution>
++            <id>resolve-mockito-agent</id>
++            <phase>initialize</phase>
++            <goals>
++              <goal>properties</goal>
++            </goals>
++          </execution>
++        </executions>
++      </plugin>
++      <plugin>
++        <groupId>org.apache.maven.plugins</groupId>
+         <artifactId>maven-compiler-plugin</artifactId>
+       </plugin>
+       <plugin>
+@@ -1523,7 +1544,7 @@
+             <groupId>org.apache.maven.plugins</groupId>
+             <artifactId>maven-surefire-plugin</artifactId>
+             <configuration>
+-              <argLine>${argLine} ${surefire.jacoco.args}</argLine>
++              <argLine>${argLine} ${surefire.jacoco.args} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+             </configuration>
+           </plugin>
+           <plugin>
+@@ -1533,7 +1554,7 @@
+               <reuseForks>false</reuseForks>
+               <forkCount>${forkCount}</forkCount>
+               <trimStackTrace>false</trimStackTrace>
+-              <argLine>${argLine} ${failsafe.jacoco.args}</argLine>
++              <argLine>${argLine} ${failsafe.jacoco.args} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+             </configuration>
+             <executions>
+               <execution>
