@@ -1,3 +1,11 @@
+## 2026-12-15 — Register WPS download beans in Cloud Run
+
+The deployed WPS catalog lacked Download processes although the extension JAR
+was packaged. Add an ordered VeoGeo patch to transpile the download extension
+context and import it for WPS. Add a Spring startup assertion for the
+`downloadEstimatorProcess` bean. Target Cloud `3517e317` and GeoServer
+`201f1f88`. Verify in the full Actions build and against the deployed WPS.
+
 # VeoGeo changelog
 
 ## 2026-12-14 — Fix WPS image verification pipe

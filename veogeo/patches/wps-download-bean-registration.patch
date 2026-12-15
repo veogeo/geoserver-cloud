@@ -1,0 +1,113 @@
+--- a/src/config/geoserver-configuration/pom.xml
++++ b/src/config/geoserver-configuration/pom.xml
+@@ -237,6 +237,12 @@
+       <optional>true</optional>
+     </dependency>
+     <dependency>
++      <groupId>org.geoserver.extension</groupId>
++      <artifactId>gs-wps-download</artifactId>
++      <version>${gs.version}</version>
++      <optional>true</optional>
++    </dependency>
++    <dependency>
+       <groupId>org.geoserver.security</groupId>
+       <artifactId>gs-sec-jdbc</artifactId>
+       <optional>true</optional>
+@@ -368,6 +374,11 @@
+             </path>
+             <!-- GeoServer dependencies needed by the annotation processor -->
+             <path>
++              <groupId>org.geoserver.extension</groupId>
++              <artifactId>gs-wps-download</artifactId>
++              <version>${gs.version}</version>
++            </path>
++            <path>
+               <groupId>org.geoserver</groupId>
+               <artifactId>gs-main</artifactId>
+             </path>
+--- a/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/extension/wps/WPSCoreConfiguration.java
++++ b/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/extension/wps/WPSCoreConfiguration.java
+@@ -10,7 +10,7 @@
+ import org.springframework.context.annotation.Import;
+
+ /**
+- * Transpiled java configuration for {@code jar:gs-wps-.*!/applicationContext.xml}
++ * Transpiled java configuration for {@code jar:gs-wps-core-.*!/applicationContext.xml}
+  *
+  * <p>{@code wpsURLMapping} is excluded: {@link WPSUrlMappingConfiguration} provides the WPS endpoint to the
+  * applications running WPS.
+@@ -19,6 +19,6 @@
+  * @since 3.0.0
+  */
+ @Configuration(proxyBeanMethods = false)
+-@TranspileXmlConfig(locations = "jar:gs-wps-.*!/applicationContext.xml", excludes = "wpsURLMapping")
++@TranspileXmlConfig(locations = "jar:gs-wps-core-.*!/applicationContext.xml", excludes = "wpsURLMapping")
+ @Import(WPSCoreConfiguration_Generated.class)
+ public class WPSCoreConfiguration {}
+--- /dev/null
++++ b/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/extension/wps/WPSDownloadConfiguration.java
+@@ -0,0 +1,16 @@
++/* (c) 2026 Open Source Geospatial Foundation - all rights reserved
++ * This code is licensed under the GPL 2.0 license, available at the root
++ * application directory.
++ */
++
++package org.geoserver.configuration.extension.wps;
++
++import org.geoserver.spring.config.annotations.TranspileXmlConfig;
++import org.springframework.context.annotation.Configuration;
++import org.springframework.context.annotation.Import;
++
++/** Transpiles the GeoServer download extension's WPS beans. */
++@Configuration(proxyBeanMethods = false)
++@TranspileXmlConfig(locations = "jar:gs-wps-download-.*!/applicationContext.xml")
++@Import(WPSDownloadConfiguration_Generated.class)
++public class WPSDownloadConfiguration {}
+--- a/src/apps/geoserver/geoserver/src/main/java/org/geoserver/cloud/autoconfigure/wps/WpsApplicationAutoConfiguration.java
++++ b/src/apps/geoserver/geoserver/src/main/java/org/geoserver/cloud/autoconfigure/wps/WpsApplicationAutoConfiguration.java
+@@ -11,6 +11,7 @@
+ import org.geoserver.configuration.core.wcs.WCSCoreConfiguration;
+ import org.geoserver.configuration.core.wfs.WFSCoreConfiguration;
+ import org.geoserver.configuration.extension.wps.WPSCoreConfiguration;
++import org.geoserver.configuration.extension.wps.WPSDownloadConfiguration;
+ import org.geoserver.configuration.extension.wps.WPSSecurityConfiguration;
+ import org.geoserver.configuration.extension.wps.WPSUrlMappingConfiguration;
+ import org.springframework.boot.autoconfigure.AutoConfiguration;
+@@ -31,6 +32,7 @@
+ @ConditionalOnGeoServerWPS
+ @Import({
+     WPSCoreConfiguration.class,
++    WPSDownloadConfiguration.class,
+     WPSSecurityConfiguration.class,
+     WCSCoreConfiguration.class,
+     WCS20Configuration.class,
+--- a/src/apps/geoserver/wps/src/test/java/org/geoserver/cloud/wps/WpsApplicationStartupTest.java
++++ b/src/apps/geoserver/wps/src/test/java/org/geoserver/cloud/wps/WpsApplicationStartupTest.java
+@@ -19,6 +19,7 @@
+ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
+ import org.springframework.boot.test.context.SpringBootTest;
+ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
++import org.springframework.context.ApplicationContext;
+ import org.springframework.context.ConfigurableApplicationContext;
+ import org.springframework.context.annotation.Configuration;
+ import org.springframework.core.env.Environment;
+@@ -51,10 +52,19 @@
+     }
+
+     @Autowired
++    private ApplicationContext context;
++
++    @Autowired
+     private Environment env;
+
+     @Autowired
+     private RestTestClient restClient;
++
++    @Test
++    void downloadEstimatorIsRegistered() {
++        assertThat(context.getBean("downloadEstimatorProcess").getClass().getName())
++                .contains("DownloadEstimatorProcess");
++    }
+
+     @Test
+     void serviceName() {
