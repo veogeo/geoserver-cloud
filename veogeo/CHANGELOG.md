@@ -1,3 +1,11 @@
+## 2026-12-15 — Preserve WPS URL mapping and configure Mockito agent
+
+Actions 49642270441 failed the /wps capabilities smoke test. The download JAR
+made the WPS XML wildcard ambiguous, so the URL and security mappings now
+select the core JAR explicitly. Configure Mockito as a startup agent for
+Surefire and Failsafe, preserving JVM and coverage arguments. The ordered
+VeoGeo patch targets Cloud 57cf70e3 and requires the full Actions build.
+
 ## 2026-12-15 — Limit WPS download transpilation to supported beans
 
 Actions 49630557523 failed on the protected GeoPackage PPIO constructor.
