@@ -9,7 +9,7 @@ The order is defined by .github/workflows/manual-cn-vg-ghcr.yml:
 1. cog-config-encrypted-fields.patch preserves encrypted COG connection fields through configuration transpilation.
 2. service-bearer-auth-apps.patch registers the VeoGeo Bearer validator in service applications.
 3. restconfig-sldservice-dependency.patch packages GeoServer SLDService, the VeoGeo REST configuration integration, and XOM 1.3.9. XOM supplies nu.xom.Node, required by classification generation.
-4. wps-download-estimator.patch adds GeoServer's existing gs-wps-download extension to the shared GeoServer application dependency set, so it is present in the base image inherited by the WPS service and gs:DownloadEstimator is registered. It declares `${gs.version}` explicitly because the extension is not managed in the Cloud dependency BOM. The workflow verifies the JAR in the WPS image after make.
+4. wps-download-estimator.patch adds GeoServer's existing gs-wps-download extension to the shared GeoServer application dependency set, so it is present in the base image inherited by the WPS service. It declares `${gs.version}` explicitly because the extension is not managed in the Cloud dependency BOM. The workflow verifies the JAR in the WPS image after make.
 5. pubsub-anonymous-subscription-expiration.patch sets an eight-day TTL for newly provisioned default Pub/Sub consumer subscriptions. The configured message retention is seven days, so the TTL exceeds retention. Pub/Sub applies this policy to subscriptions created with the setting; it does not rewrite existing subscriptions. This change does not delete existing subscriptions or queued messages.
 6. gateway-cors-preflight-cache.patch keeps gateway CORS preflight handling compatible with browser requests.
 7. base-image-apt-https-retries.patch uses HTTPS package sources and retries during base-image package installation.
@@ -24,3 +24,16 @@ GeoServer submodule patches are listed and applied separately by the same workfl
 ## DownloadEstimator patch provenance and verification
 
 Target source: GeoServer Cloud commit `0951985e267f68920db0d740a7937a9fce397690` and GeoServer submodule commit `201f1f88eba52a92a755c0a8db636ffe5bb1940c`. Purpose: put the existing `gs-wps-download` extension in the shared GeoServer application classpath used by service images, including WPS. Rationale: the WPS Dockerfile inherits the packaged libraries from the base `geoserver` image and only copies WPS `target/classes`; adding the dependency only to `src/apps/geoserver/wps/pom.xml` resolves it for Maven but does not place it in the inherited image. The patch therefore adds the dependency beside `gs-wps-core` in `src/apps/geoserver/geoserver/pom.xml`, which builds the base image. The extension is not version-managed by the Cloud dependency BOM, so the patch explicitly uses `${gs.version}`. Application order: after `restconfig-sldservice-dependency.patch` and before `pubsub-anonymous-subscription-expiration.patch`. Verification: Actions checks patch applicability, runs the full `make` build/test job, and inspects the built WPS image for `BOOT-INF/lib/gs-wps-download-*.jar`. Runtime verification of `gs:DownloadEstimator` requires deployment.
+
+## WPS download bean registration
+
+Apply `wps-download-bean-registration.patch` immediately after
+`wps-download-estimator.patch`. Target GeoServer Cloud
+`3517e31737c098424f89d87224c99ba2039d93ef` and GeoServer submodule
+`201f1f88eba52a92a755c0a8db636ffe5bb1940c`. The WPS JAR was present in
+the deployed image, but the Cloud XML transpiler had not registered the
+download extension's beans. The patch adds the extension to the compiler
+processor path, transpiles its context separately from WPS core, imports it
+for the WPS service, and adds a Spring startup test for
+`downloadEstimatorProcess`. The full Actions build must pass before
+deployment. Verify WPS capabilities and the download process in runtime.
