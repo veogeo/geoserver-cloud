@@ -1,0 +1,44 @@
+--- a/src/apps/infrastructure/gateway-webmvc/src/main/java/org/geoserver/cloud/gateway/filter/SecureHeaders.java
++++ b/src/apps/infrastructure/gateway-webmvc/src/main/java/org/geoserver/cloud/gateway/filter/SecureHeaders.java
+@@ -6,6 +6,7 @@
+ package org.geoserver.cloud.gateway.filter;
+ 
+ import jakarta.servlet.ServletContext;
++import java.util.Locale;
+ import java.util.Map;
+ import org.geoserver.cloud.autoconfigure.gateway.SecureHeadersProperties;
+ import org.springframework.web.context.WebApplicationContext;
+@@ -52,7 +53,33 @@
+                 }
+             });
+         }
++        applyBrowserTileCache(request, response);
+         return response;
++    }
++
++    private static void applyBrowserTileCache(ServerRequest request, ServerResponse response) {
++        String seconds = System.getenv("NOXT_BROWSER_TILE_CACHE_SECONDS");
++        if (seconds == null || !seconds.matches("[1-9][0-9]{0,3}") || !request.method().name().equals("GET")) {
++            return;
++        }
++        String path = request.path().toLowerCase(Locale.ROOT);
++        boolean tms = path.matches(".*/gwc/service/tms/.*");
++        boolean ogc = path.matches(".*/gwc/service/(wmts|wms)/?") &&
++                request.servletRequest().getParameterMap().entrySet().stream().anyMatch(entry ->
++                    entry.getKey().equalsIgnoreCase("request") &&
++                    java.util.Arrays.stream(entry.getValue()).anyMatch(value ->
++                        value.equalsIgnoreCase("GetTile") || value.equalsIgnoreCase("GetMap")));
++        int status = response.statusCode().value();
++        String contentType = response.headers().getFirst("Content-Type");
++        if (!(tms || ogc) || !(status == 304 || (status == 200 && contentType != null &&
++                contentType.toLowerCase(Locale.ROOT).startsWith("image/") &&
++                response.headers().getFirst("Last-Modified") != null))) {
++            return;
++        }
++        response.headers().set("Cache-Control", "private, max-age=" + seconds + ", must-revalidate");
++        response.headers().remove("Pragma");
++        response.headers().remove("Expires");
++        response.headers().add("Vary", "Authorization, Cookie");
+     }
+ 
+     private static SecureHeadersProperties findConfig(ServerRequest request) {
