@@ -73,3 +73,15 @@ encoders using public subclasses of their protected constructors. Startup tests
 check both process names and encoder beans. The existing full Actions build
 runs these tests. After deployment verify WPS DescribeProcess for both names
 and execute a permitted vector GeoPackage download.
+
+## Excel WFS and NetCDF WCS
+
+Apply `excel-wfs-netcdf-wcs.patch` in the existing Cloud Actions build after
+the WPS download patches. Target Cloud `f276ea3782b0e7f422f1a58f8fab3c0fd4064520`,
+GeoServer `201f1f88eba52a92a755c0a8db636ffe5bb1940c` (3.1.0-CLOUD-SNAPSHOT).
+The patch registers upstream Excel encoders and the NetCDF WCS delegate and
+configuration initializers. KML/KMZ map output is already provided by KML
+configuration. NetCDF requires compatible multidimensional coverage data.
+NetCDF-4 additionally requires native NetCDF support in the runtime.
+Verify WFS and WCS capabilities and open actual output files after deployment.
+The patch does not provide COG encoding.

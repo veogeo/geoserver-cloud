@@ -1,0 +1,115 @@
+--- a/src/apps/geoserver/geoserver/pom.xml
++++ b/src/apps/geoserver/geoserver/pom.xml
+@@ -30,6 +30,16 @@
+       <groupId>com.aayushatharva.brotli4j</groupId>
+       <artifactId>native-linux-aarch64</artifactId>
+       <scope>runtime</scope>
++    </dependency>
++    <dependency>
++      <groupId>org.geoserver.extension</groupId>
++      <artifactId>gs-excel-wfs</artifactId>
++      <version>${gs.version}</version>
++    </dependency>
++    <dependency>
++      <groupId>org.geoserver.extension</groupId>
++      <artifactId>gs-netcdf-out</artifactId>
++      <version>${gs.version}</version>
+     </dependency>
+     <!-- from wfs -->
+     <dependency>
+--- a/src/apps/geoserver/geoserver/src/main/java/org/geoserver/cloud/autoconfigure/wfs/WfsApplicationAutoConfiguration.java
++++ b/src/apps/geoserver/geoserver/src/main/java/org/geoserver/cloud/autoconfigure/wfs/WfsApplicationAutoConfiguration.java
+@@ -12,7 +12,11 @@
+ import org.geoserver.configuration.core.wfs.WFS2xConfiguration;
+ import org.geoserver.configuration.core.wfs.WFSCoreConfiguration;
+ import org.geoserver.configuration.core.wfs.WFSUrlMappingConfiguration;
++import org.geoserver.config.GeoServer;
++import org.geoserver.wfs.response.Excel97OutputFormat;
++import org.geoserver.wfs.response.Excel2007OutputFormat;
+ import org.springframework.boot.autoconfigure.AutoConfiguration;
++import org.springframework.context.annotation.Bean;
+ import org.springframework.context.annotation.Import;
+ 
+ /**
+@@ -32,4 +36,14 @@
+     WFSUrlMappingConfiguration.class,
+     OWSUrlMappingConfiguration.class
+ })
+-public class WfsApplicationAutoConfiguration {}
++public class WfsApplicationAutoConfiguration {
++    @Bean
++    Excel97OutputFormat excel97OutputFormat(GeoServer server) {
++        return new Excel97OutputFormat(server);
++    }
++
++    @Bean
++    Excel2007OutputFormat excel2007OutputFormat(GeoServer server) {
++        return new Excel2007OutputFormat(server);
++    }
++}
+--- a/src/apps/geoserver/geoserver/src/main/java/org/geoserver/cloud/autoconfigure/wcs/WcsApplicationAutoConfiguration.java
++++ b/src/apps/geoserver/geoserver/src/main/java/org/geoserver/cloud/autoconfigure/wcs/WcsApplicationAutoConfiguration.java
+@@ -12,7 +12,17 @@
+ import org.geoserver.configuration.core.wcs.WCSUrlMappingConfiguration;
+ import org.geoserver.configuration.extension.wcs.WCS10Configuration;
+ import org.geoserver.configuration.extension.wcs.WCS11Configuration;
++import org.geoserver.config.GeoServer;
++import org.geoserver.wcs.responses.DefaultNetCDFEncoderFactory;
++import org.geoserver.wcs.responses.NetCDFCoverageResponseDelegate;
++import org.geoserver.wcs.responses.NetCDFOutInitializer;
++import org.geoserver.web.netcdf.NetCDFContainerXStreamInitializer;
++import org.geoserver.web.netcdf.GlobalAttributeXStreamInitializer;
++import org.geoserver.web.netcdf.VariableAttributeXStreamInitializer;
++import org.geoserver.web.netcdf.ExtraVariableXStreamInitializer;
++import org.geoserver.web.netcdf.layer.NetCDFParserBean;
+ import org.springframework.boot.autoconfigure.AutoConfiguration;
++import org.springframework.context.annotation.Bean;
+ import org.springframework.context.annotation.Import;
+ 
+ /**
+@@ -33,4 +43,44 @@
+     WCSUrlMappingConfiguration.class,
+     OWSUrlMappingConfiguration.class
+ })
+-public class WcsApplicationAutoConfiguration {}
++public class WcsApplicationAutoConfiguration {
++    @Bean
++    NetCDFCoverageResponseDelegate netcdfCoverageResponseDelegate(GeoServer server) {
++        return new NetCDFCoverageResponseDelegate(server);
++    }
++
++    @Bean
++    NetCDFOutInitializer netcdfOutInitializer() {
++        return new NetCDFOutInitializer();
++    }
++
++    @Bean
++    DefaultNetCDFEncoderFactory defaultNetCDFEncoderFactory() {
++        return new DefaultNetCDFEncoderFactory();
++    }
++
++    @Bean
++    NetCDFContainerXStreamInitializer netcdfOutXStreamInitializer() {
++        return new NetCDFContainerXStreamInitializer();
++    }
++
++    @Bean
++    GlobalAttributeXStreamInitializer globalAttributeXStreamInitializer() {
++        return new GlobalAttributeXStreamInitializer();
++    }
++
++    @Bean
++    VariableAttributeXStreamInitializer variableAttributeXStreamInitializer() {
++        return new VariableAttributeXStreamInitializer();
++    }
++
++    @Bean
++    NetCDFParserBean netcdfParser() {
++        return new NetCDFParserBean();
++    }
++
++    @Bean
++    ExtraVariableXStreamInitializer extraVariableXStreamInitializer() {
++        return new ExtraVariableXStreamInitializer();
++    }
++}
