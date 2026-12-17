@@ -55,3 +55,7 @@ and starts Surefire and Failsafe forks with it as a Java agent. Existing JVM
 and JaCoCo arguments remain in place. Target Cloud
 `57cf70e331f1749e611a6d36f7a85fca95811477`. Verify with the full Actions
 build, WPS capabilities tests and Mockito agent startup logs.
+
+### Gateway browser tile cache
+
+Apply gateway-browser-tile-cache.patch after the CORS patch in the isolated build of the pinned GeoServer Cloud source. Setting NOXT_BROWSER_TILE_CACHE_SECONDS enables private caching for successful GWC tile images with validators and their 304 responses. Authorization and cookie vary the cache. Other responses retain their headers. Verify with tile GET and conditional GET after deployment.
