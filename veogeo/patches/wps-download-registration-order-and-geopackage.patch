@@ -1,0 +1,62 @@
+--- a/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/extension/wps/WPSDownloadConfiguration.java
++++ b/src/config/geoserver-configuration/src/main/java/org/geoserver/configuration/extension/wps/WPSDownloadConfiguration.java
+@@ -6,6 +6,10 @@
+ package org.geoserver.configuration.extension.wps;
+ 
+ import org.geoserver.spring.config.annotations.ComponentScanStrategy;
++import org.geoserver.wps.gs.download.GeopkgRasterPPIO;
++import org.geoserver.wps.gs.download.GeopkgVectorPPIO;
++import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
++import org.springframework.context.annotation.Bean;
+ import org.geoserver.spring.config.annotations.TranspileXmlConfig;
+ import org.springframework.context.annotation.Configuration;
+ import org.springframework.context.annotation.Import;
+@@ -17,4 +21,33 @@
+         includes = {"wpsDownloadExtension", "downloadServiceConfigurationWatcher", "downloadEstimatorProcess", "downloadProcess"},
+         componentScanStrategy = ComponentScanStrategy.IGNORE)
+ @Import(WPSDownloadConfiguration_Generated.class)
+-public class WPSDownloadConfiguration {}
++public class WPSDownloadConfiguration {
++    // The process factory snapshots marker beans during initialization.
++    @Bean
++    static BeanFactoryPostProcessor initializeDownloadBeforeProcessFactory() {
++        return factory -> factory.getBeanDefinition("geoserverProcessFactory").setDependsOn("downloadProcess");
++    }
++
++    // The upstream constructors are protected and cannot be called by the XML transpiler.
++    public static class VectorGeoPackagePPIO extends GeopkgVectorPPIO {
++        public VectorGeoPackagePPIO() {
++            super();
++        }
++    }
++
++    public static class RasterGeoPackagePPIO extends GeopkgRasterPPIO {
++        public RasterGeoPackagePPIO() {
++            super();
++        }
++    }
++
++    @Bean
++    VectorGeoPackagePPIO vectorGeoPackagePPIO() {
++        return new VectorGeoPackagePPIO();
++    }
++
++    @Bean
++    RasterGeoPackagePPIO rasterGeoPackagePPIO() {
++        return new RasterGeoPackagePPIO();
++    }
++}
+--- a/src/apps/geoserver/wps/src/test/java/org/geoserver/cloud/wps/WpsApplicationStartupTest.java
++++ b/src/apps/geoserver/wps/src/test/java/org/geoserver/cloud/wps/WpsApplicationStartupTest.java
+@@ -66,6 +66,11 @@
+                 .contains("DownloadEstimatorProcess");
+         assertThat(context.getBean("downloadProcess").getClass().getName())
+                 .contains("DownloadProcess");
++        var factory = context.getBean("geoserverProcessFactory", org.geoserver.wps.jts.SpringBeanProcessFactory.class);
++        assertThat(factory.getNames()).anyMatch(name -> "Download".equals(name.getLocalPart()));
++        assertThat(factory.getNames()).anyMatch(name -> "DownloadEstimator".equals(name.getLocalPart()));
++        assertThat(context.getBean("vectorGeoPackagePPIO")).isNotNull();
++        assertThat(context.getBean("rasterGeoPackagePPIO")).isNotNull();
+     }
+ 
+     @Test
