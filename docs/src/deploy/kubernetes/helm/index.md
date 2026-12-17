@@ -11,10 +11,10 @@ apiVersion: v2
 name: my-geoserver-cloud
 description: My GeoServer Cloud deployment
 version: 0.1.0
-appVersion: '3.0.2.2'
+appVersion: '3.0.3'
 dependencies:
   - name: geoservercloud
-    version: 3.0.0-rc
+    version: 3.0.5
     repository: https://camptocamp.github.io/helm-geoserver-cloud
   - name: postgresql
     version: 15.5.2
