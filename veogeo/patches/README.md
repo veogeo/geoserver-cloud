@@ -85,3 +85,7 @@ configuration. NetCDF requires compatible multidimensional coverage data.
 NetCDF-4 additionally requires native NetCDF support in the runtime.
 Verify WFS and WCS capabilities and open actual output files after deployment.
 The patch does not provide COG encoding.
+
+Apply `kmz-wfs-output.patch` after the Excel and NetCDF patch. It wraps the
+upstream WFS KML encoder in a ZIP containing doc.kml. Verify the archive and
+its KML in an independent reader, including filtered and restricted layers.

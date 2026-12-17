@@ -1,0 +1,77 @@
+--- a/src/apps/geoserver/geoserver/src/main/java/org/geoserver/cloud/autoconfigure/wfs/WfsApplicationAutoConfiguration.java
++++ b/src/apps/geoserver/geoserver/src/main/java/org/geoserver/cloud/autoconfigure/wfs/WfsApplicationAutoConfiguration.java
+@@ -13,6 +13,7 @@
+ import org.geoserver.configuration.core.wfs.WFSCoreConfiguration;
+ import org.geoserver.configuration.core.wfs.WFSUrlMappingConfiguration;
+ import org.geoserver.config.GeoServer;
++import org.geoserver.kml.KMLEncoder;
+ import org.geoserver.wfs.response.Excel97OutputFormat;
+ import org.geoserver.wfs.response.Excel2007OutputFormat;
+ import org.springframework.boot.autoconfigure.AutoConfiguration;
+@@ -38,6 +39,11 @@
+ })
+ public class WfsApplicationAutoConfiguration {
+     @Bean
++    KmzFeatureOutputFormat kmzFeatureOutputFormat(GeoServer server) throws Exception {
++        return new KmzFeatureOutputFormat(new KMLEncoder(), server);
++    }
++
++    @Bean
+     Excel97OutputFormat excel97OutputFormat(GeoServer server) {
+         return new Excel97OutputFormat(server);
+     }
+--- /dev/null
++++ b/src/apps/geoserver/geoserver/src/main/java/org/geoserver/cloud/autoconfigure/wfs/KmzFeatureOutputFormat.java
+@@ -0,0 +1,52 @@
++/* GeoNoXT WFS KMZ output. */
++package org.geoserver.cloud.autoconfigure.wfs;
++
++import java.io.FilterOutputStream;
++import java.io.IOException;
++import java.io.OutputStream;
++import java.util.zip.ZipEntry;
++import java.util.zip.ZipOutputStream;
++import org.geoserver.config.GeoServer;
++import org.geoserver.kml.KMLEncoder;
++import org.geoserver.kml.WFSKMLOutputFormat;
++import org.geoserver.platform.Operation;
++import org.geoserver.wfs.request.FeatureCollectionResponse;
++
++final class KmzFeatureOutputFormat extends WFSKMLOutputFormat {
++    KmzFeatureOutputFormat(KMLEncoder encoder, GeoServer server) {
++        super(encoder, server);
++        getOutputFormats().clear();
++        getOutputFormats().add("KMZ");
++        getOutputFormats().add("application/vnd.google-earth.kmz");
++    }
++
++    @Override
++    public String getMimeType(Object value, Operation operation) {
++        return "application/vnd.google-earth.kmz";
++    }
++
++    @Override
++    public String getCapabilitiesElementName() {
++        return "KMZ";
++    }
++
++    @Override
++    protected String getExtension(FeatureCollectionResponse response) {
++        return "kmz";
++    }
++
++    @Override
++    protected void write(FeatureCollectionResponse response, OutputStream output, Operation operation)
++            throws IOException {
++        try (ZipOutputStream zip = new ZipOutputStream(new FilterOutputStream(output) {
++            @Override
++            public void close() throws IOException {
++                flush();
++            }
++        })) {
++            zip.putNextEntry(new ZipEntry("doc.kml"));
++            super.write(response, zip, operation);
++            zip.closeEntry();
++        }
++    }
++}
