@@ -8,7 +8,7 @@
  import java.util.Map;
  import org.geoserver.cloud.autoconfigure.gateway.SecureHeadersProperties;
  import org.springframework.web.context.WebApplicationContext;
-@@ -52,7 +53,33 @@
+@@ -52,7 +53,40 @@
                  }
              });
          }
@@ -23,16 +23,23 @@
 +        }
 +        String path = request.path().toLowerCase(Locale.ROOT);
 +        boolean tms = path.matches(".*/gwc/service/tms/.*");
-+        boolean ogc = path.matches(".*/gwc/service/(wmts|wms)/?") &&
-+                request.servletRequest().getParameterMap().entrySet().stream().anyMatch(entry ->
++        var parameters = request.servletRequest().getParameterMap();
++        boolean mapRequest = parameters.entrySet().stream().anyMatch(entry ->
++                entry.getKey().equalsIgnoreCase("request") &&
++                java.util.Arrays.stream(entry.getValue()).anyMatch(value -> value.equalsIgnoreCase("GetMap")));
++        boolean tiled = parameters.entrySet().stream().anyMatch(entry ->
++                entry.getKey().equalsIgnoreCase("tiled") &&
++                java.util.Arrays.stream(entry.getValue()).anyMatch(value -> value.equalsIgnoreCase("true")));
++        boolean gwc = path.matches(".*/gwc/service/(wmts|wms)/?") &&
++                parameters.entrySet().stream().anyMatch(entry ->
 +                    entry.getKey().equalsIgnoreCase("request") &&
 +                    java.util.Arrays.stream(entry.getValue()).anyMatch(value ->
 +                        value.equalsIgnoreCase("GetTile") || value.equalsIgnoreCase("GetMap")));
++        boolean directTiledWms = path.matches(".*/(ows|wms)/?") && mapRequest && tiled;
 +        int status = response.statusCode().value();
 +        String contentType = response.headers().getFirst("Content-Type");
-+        if (!(tms || ogc) || !(status == 304 || (status == 200 && contentType != null &&
-+                contentType.toLowerCase(Locale.ROOT).startsWith("image/") &&
-+                response.headers().getFirst("Last-Modified") != null))) {
++        if (!(tms || gwc || directTiledWms) || !(status == 304 || (status == 200 && contentType != null &&
++                contentType.toLowerCase(Locale.ROOT).startsWith("image/")))) {
 +            return;
 +        }
 +        response.headers().set("Cache-Control", "private, max-age=" + seconds + ", must-revalidate");

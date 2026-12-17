@@ -154,3 +154,12 @@ build_module gwc/multidimensional veogeo-geoserver-cloud-gwc-multidimensional gw
 build_module security/oidc-login veogeo-geoserver-cloud-oidc-login oidc-gwc \
   "${GWC_OVERLAY_IMAGE:-geoserver-cloud-gwc-oidc:local}" oidc-app.Dockerfile \
   "$GWC_MULTIDIM_IMAGE" "$OIDC_SERVICE_ARTIFACTS" oidc-libs
+
+# Only the gateway and interactive WebUI need durable HTTP sessions.
+SESSION_ARTIFACTS="spring-session-jdbc,spring-session-core,spring-jdbc,spring-tx,HikariCP,postgresql"
+webui_session_base="${WEBUI_OVERLAY_IMAGE:-geoserver-cloud-webui-oidc:local}"
+build_module security/session-jdbc veogeo-geoserver-cloud-session-jdbc session-webui \
+  "$webui_session_base" session.Dockerfile "$webui_session_base" "$SESSION_ARTIFACTS" session-libs
+build_module security/session-jdbc veogeo-geoserver-cloud-session-jdbc session-gateway \
+  "${GATEWAY_OVERLAY_IMAGE:-geoserver-cloud-gateway-session:local}" session.Dockerfile \
+  "${GATEWAY_BASE_IMAGE:-ghcr.io/veogeo/geoserver-cloud-gateway:latest}" "$SESSION_ARTIFACTS" session-libs
