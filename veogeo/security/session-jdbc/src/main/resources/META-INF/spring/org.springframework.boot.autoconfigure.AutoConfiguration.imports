@@ -1,1 +1,2 @@
 org.veogeo.geoservercloud.session.SharedSessionConfiguration
+org.veogeo.geoservercloud.keepalive.GatewayKeepaliveConfiguration
