@@ -156,6 +156,8 @@ jobs:
       - name: Add OIDC, WebUI printing, and multidimensional overlays to service images
         run: ./veogeo/build-overlays.sh
         env:
+          GATEWAY_BASE_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-gateway:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          GATEWAY_OVERLAY_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-gateway:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
           WEBUI_BASE_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-webui:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
           WEBUI_OVERLAY_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-webui:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
           REST_BASE_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-rest:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}

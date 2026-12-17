@@ -13,6 +13,7 @@
   <name>GeoServer Cloud custom overlays</name>
   <modules>
     <module>security/oidc-login</module>
+    <module>security/session-jdbc</module>
     <module>security/service-bearer-auth</module>
     <module>gwc/multidimensional</module>
     <module>restconfig/sldservice</module>

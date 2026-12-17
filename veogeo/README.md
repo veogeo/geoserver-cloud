@@ -31,3 +31,11 @@ For a different identity provider, configure the generic OIDC properties. At min
 ## Upstream maintenance boundary
 
 All product-specific Java, XML, Maven, image, and test files in this directory can be reviewed and released independently. Changes to upstream GeoServer Cloud versions are consumed through the inherited parent and dependency versions; no upstream source files need project-specific edits. The ACL compatibility patch, when needed for a particular dependency revision, belongs under `patches/` and is applied only by the overlay build process. The `patches/acl-version-3.0.5.patch` build step aligns the ACL modules compiled from the pinned GeoServer submodule with GeoServer Cloud's ACL 3.0.5 BOM; remove it when that submodule declares 3.0.5 or a later compatible version.
+
+### Browser sessions and tile caching
+
+The optional [JDBC session overlay](security/session-jdbc/README.md) persists
+gateway and WebUI sessions in PostgreSQL. The gateway browser-cache patch also
+covers tiled GetMap requests to /ows and /wms. Responses remain private and
+vary by Authorization and Cookie. CORS preflight permissions are cached by
+the browser per URL, so distinct tile URLs can still produce OPTIONS requests.
