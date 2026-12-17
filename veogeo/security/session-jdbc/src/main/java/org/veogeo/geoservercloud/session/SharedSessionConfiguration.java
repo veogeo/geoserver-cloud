@@ -12,7 +12,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.env.Environment;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.session.jdbc.config.annotation.SpringSessionDataSource;
-import org.springframework.session.jdbc.config.annotation.SpringSessionTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.session.jdbc.config.annotation.web.http.EnableJdbcHttpSession;
 import org.springframework.session.web.http.CookieSerializer;
 import org.springframework.session.web.http.DefaultCookieSerializer;
@@ -57,11 +59,12 @@ public class SharedSessionConfiguration {
         return ds;
     }
 
-    @Bean
-    @SpringSessionTransactionManager
-    DataSourceTransactionManager noxtSessionTransactionManager(
-            @Qualifier("noxtSessionDataSource") DataSource noxtSessionDataSource) {
-        return new DataSourceTransactionManager(noxtSessionDataSource);
+    @Bean("springSessionTransactionOperations")
+    TransactionOperations noxtSessionTransactions(
+            @Qualifier("noxtSessionDataSource") DataSource dataSource) {
+        TransactionTemplate transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+        transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        return transaction;
     }
 
     @Bean
