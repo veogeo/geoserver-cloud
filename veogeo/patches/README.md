@@ -89,3 +89,13 @@ The patch does not provide COG encoding.
 Apply `kmz-wfs-output.patch` after the Excel and NetCDF patch. It wraps the
 upstream WFS KML encoder in a ZIP containing doc.kml. Verify the archive and
 its KML in an independent reader, including filtered and restricted layers.
+
+### WPS download parameter I/O
+
+Apply `wps-download-parameter-io.patch` after the download registration and
+GeoPackage patches. Target GeoServer Cloud `bf6b7db3badfe5744ff90d4e5e42db16d3c1846d`
+and GeoServer `201f1f88eba52a92a755c0a8db636ffe5bb1940c`. The download extension's
+JAXB parameter encoders are registered explicitly because its XML transpilation
+only includes the process beans. WPS filters processes with unsupported input
+types, which can hide Download even when its Spring bean exists. The startup
+test requests DescribeProcess over HTTP. Verify the deployed endpoint too.
