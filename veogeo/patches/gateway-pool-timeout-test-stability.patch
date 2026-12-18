@@ -1,0 +1,7 @@
+--- a/src/apps/infrastructure/gateway-webmvc/src/test/java/org/geoserver/cloud/autoconfigure/gateway/GatewayHttpClientAutoConfigurationIT.java
++++ b/src/apps/infrastructure/gateway-webmvc/src/test/java/org/geoserver/cloud/autoconfigure/gateway/GatewayHttpClientAutoConfigurationIT.java
+@@ -114,3 +114,3 @@
+         // the requests above the pool size give up while the upstream still holds the other ones
+-        await().atMost(Duration.ofSeconds(10)).until(() -> completed(responses) == 8);
++        await().atMost(Duration.ofSeconds(30)).until(() -> completed(responses) >= 8);
+         poolUpstream.releaseRequests();

@@ -124,11 +124,19 @@ jobs:
           test_cleanup_patch_file="$GITHUB_WORKSPACE/veogeo/patches/test-datadir-temp-cleanup.patch"
           git -C "$GITHUB_WORKSPACE" apply --unidiff-zero --check "$test_cleanup_patch_file"
           git -C "$GITHUB_WORKSPACE" apply --unidiff-zero "$test_cleanup_patch_file"
+          gateway_test_patch="$GITHUB_WORKSPACE/veogeo/patches/gateway-pool-timeout-test-stability.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$gateway_test_patch"
+          git -C "$GITHUB_WORKSPACE" apply "$gateway_test_patch"
           git -C "$GITHUB_WORKSPACE" diff --check
           git -C "$geoserver_dir" diff --check
 
       - name: Run the complete build and test suite
-        run: make
+        # Bound Maven and test forks on hosted runners to avoid gateway timeout
+        # tests competing with many other Spring contexts.
+        run: |
+          make deps install
+          ./mvnw verify -Dfmt.skip -ntp -T2 -DforkCount=1
+          make build-image
         env:
           REPOSITORY: ${{ steps.image-meta.outputs.repository }}
           TAG: ${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}

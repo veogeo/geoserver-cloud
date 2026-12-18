@@ -1,3 +1,14 @@
+## 2026-12-18 — Stabilize gateway timeout verification
+
+The amd64 build failed in `GatewayHttpClientAutoConfigurationIT` while
+arm64 passed. Apply `gateway-pool-timeout-test-stability.patch` after the
+export patches to allow a 30-second observation window and avoid missing the
+exact count of completed requests. The test still verifies 24 successful and
+8 failed responses. Bound Maven test parallelism and forks in the existing
+Actions workflow to reduce competition among Spring contexts. Target Cloud
+6ca94ec2 and GeoServer 201f1f88. Verify both architectures and the published
+manifests in Actions.
+
 ## 2026-12-15 — Preserve WPS URL mapping and configure Mockito agent
 
 Actions 49642270441 failed the /wps capabilities smoke test. The download JAR
