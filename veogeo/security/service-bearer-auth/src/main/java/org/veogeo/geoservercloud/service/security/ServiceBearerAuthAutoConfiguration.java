@@ -60,6 +60,16 @@ public class ServiceBearerAuthAutoConfiguration {
         return registration;
     }
 
+    /** Apply private tile revalidation after JWT validation and the downstream security chain. */
+    @Bean
+    FilterRegistrationBean<BrowserTileCacheFilter> browserTileCacheFilterRegistration() {
+        var registration = new FilterRegistrationBean<>(new BrowserTileCacheFilter());
+        registration.setName("browserTileCacheFilter");
+        registration.addUrlPatterns("/*");
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 20);
+        return registration;
+    }
+
     @Bean
     @ConditionalOnMissingBean(JwtDecoder.class)
     JwtDecoder bearerJwtDecoder(ServiceBearerAuthConfigProperties properties) {
