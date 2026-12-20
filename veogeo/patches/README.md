@@ -99,3 +99,15 @@ JAXB parameter encoders are registered explicitly because its XML transpilation
 only includes the process beans. WPS filters processes with unsupported input
 types, which can hide Download even when its Spring bean exists. The startup
 test requests DescribeProcess over HTTP. Verify the deployed endpoint too.
+
+## ACL Data Rules stylesheet
+
+Target GeoServer submodule `201f1f88eba52a92a755c0a8db636ffe5bb1940c`.
+Apply `acl-data-rules-csp.patch` first in the isolated GeoServer checkout.
+The panel previously requested `UpDownButtonsPanel.css` through
+`getSimpleName()`, while Wicket packages `RulesTablePanel$UpDownButtonsPanel.css`.
+The browser therefore received no visibility rule. The patch now resolves
+the resource with the same `WebUtils.toResourceName` method used to detect it.
+The build checks the materialized Java, HTML and CSS with
+`verify-acl-webui-overlay.py`. The authenticated browser test checks computed
+visibility, wrapping, pagination, search and editing under the strict CSP.
