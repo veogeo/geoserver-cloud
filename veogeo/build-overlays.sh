@@ -106,6 +106,7 @@ build_printing_module() (
   cp "$gs_printing_jar" "$backup_dir/gs-printing.jar"
   cp "$print_lib_jar" "$backup_dir/print-lib.jar"
   python3 "$veogeo_dir/scripts/patch-printing-metrics.py" "$gs_printing_jar"
+  python3 "$veogeo_dir/scripts/patch-print-default.py" "$gs_printing_jar"
   python3 "$veogeo_dir/scripts/patch-printing-metrics.py" "$print_lib_jar"
   python3 "$veogeo_dir/scripts/patch-printing-log-level.py" "$print_lib_jar"
 
