@@ -29,6 +29,13 @@ def main(library_dir: Path, overlay_jar: Path) -> None:
     print_lib = one(library_dir, "print-lib-*.jar")
     one(library_dir, overlay_jar.name)
 
+    with ZipFile(gs_printing) as archive:
+        config = archive.read("org/geoserver/printing/default-config.yaml")
+        if b"http://" in config or b"https://" in config or b"!image" in config:
+            raise SystemExit("Stock printing layout still contains remote images")
+        if b"MapFish Print" not in config or b"GeoServer" not in config:
+            raise SystemExit("Stock printing layout text replacement is missing")
+
     for jar in (gs_printing, print_lib):
         with ZipFile(jar) as archive:
             for name in archive.namelist():

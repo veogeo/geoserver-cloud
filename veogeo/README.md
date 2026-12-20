@@ -78,3 +78,20 @@ module. Spring's XML transpiler loads the controller while compiling the
 printing auto-configuration, so the build installs the support JAR first and
 adds it to the annotation processor classpath and WebUI image. The packaging
 check verifies the generated reference and both support classes.
+
+### Offline stock print layout
+
+The pinned GeoServer 201f1f88 default layout refers to remote MapFish and
+GeoServer images. The MapFish logo endpoint can stall PDF rendering during
+DNS lookup. The isolated build runs patch-print-default.py after the metrics
+patch and before packaging. It checks the exact SHA-256 of the upstream
+configuration and replaces the three image references with text. The image
+verification rejects remaining remote references.
+
+GeoServerCloudPrintingController initializes a missing default configuration
+from the packaged resource. It replaces an existing configuration only when
+its bytes match the exact upstream default, the default directory is in use,
+and the requested filename is config.yaml. Customized files and explicitly
+configured directories are preserved. Verify both A4 portrait and landscape
+PDF responses on Cloud Run after deployment. The stock layout uses text in
+place of remote logos and symbols. Custom layouts retain their own URLs.
