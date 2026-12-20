@@ -49,3 +49,20 @@ identity headers are absent, and checks that no gateway session is created.
 Service-side validation is covered separately. The patch is applied after
 the existing gateway test stability patch and verified by the full Maven
 build. See issue #28.
+
+### Printing request paths and PDF generation
+
+The WebUI servlet expects `/print.pdf` or `/create.json` as path info. The
+printing filter now corrects empty or inconsistent path info for the exact
+`/pdf` route while leaving unrelated routes unchanged. Unit tests cover POST,
+existing path info, and unrelated paths.
+
+MapFish print-lib 2.5.2 changes the Log4j Core logger level when creating its
+HTTP client. Under the WebUI SLF4J bridge this casts the logger context to an
+incompatible type and PDF generation fails. After the metrics patch and before
+packaging, `patch-printing-log-level.py` replaces only the matching static call
+inside `Config.getHttpClient` with an equivalent stack result. The returned
+logger is discarded by the upstream code. It rejects unexpected versions,
+signed JARs, and changes to the expected instruction. The build restores the
+original Maven JARs on exit. Runtime acceptance requires a successful PDF
+response from the canonical endpoint.

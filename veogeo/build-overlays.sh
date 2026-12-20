@@ -102,6 +102,7 @@ build_printing_module() (
   cp "$print_lib_jar" "$backup_dir/print-lib.jar"
   python3 "$veogeo_dir/scripts/patch-printing-metrics.py" "$gs_printing_jar"
   python3 "$veogeo_dir/scripts/patch-printing-metrics.py" "$print_lib_jar"
+  python3 "$veogeo_dir/scripts/patch-printing-log-level.py" "$print_lib_jar"
 
   build_module "$module_path" "$artifact_id" "$image_context_name" \
     "$image_tag" "$dockerfile" "$base_image" "$include_artifacts" "$library_dir" "" false
