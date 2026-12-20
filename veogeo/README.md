@@ -95,3 +95,12 @@ and the requested filename is config.yaml. Customized files and explicitly
 configured directories are preserved. Verify both A4 portrait and landscape
 PDF responses on Cloud Run after deployment. The stock layout uses text in
 place of remote logos and symbols. Custom layouts retain their own URLs.
+
+### Revalidation for the served WMS and WMTS tiles
+
+BrowserTileCacheFilter covers authorized tiled WMS GetMap requests and WMTS
+GetTile requests as well as GWC WMS where available. The gateway preserves
+revalidation for responses carrying an ETag. Other requests and denials retain
+their existing cache policy. Tests cover route selection, unchanged and
+changed bytes, and denied requests. Verify a real GetTile and tiled GetMap
+through the gateway after deployment.

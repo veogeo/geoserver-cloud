@@ -49,11 +49,20 @@ public final class BrowserTileCacheFilter implements Filter {
 
     static boolean isTileRequest(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return "GET".equals(request.getMethod())
-                && path != null && path.toLowerCase(Locale.ROOT).endsWith("/gwc/service/wms")
-                && "GetMap".equalsIgnoreCase(parameter(request, "request"))
-                && dimension(parameter(request, "width"))
-                && dimension(parameter(request, "height"));
+        if (!"GET".equals(request.getMethod()) || path == null) {
+            return false;
+        }
+        String normalized = path.toLowerCase(Locale.ROOT);
+        String operation = parameter(request, "request");
+        if (normalized.endsWith("/gwc/service/wmts")) {
+            // WMTS GetTile dimensions are defined by the server's tile matrix.
+            return "GetTile".equalsIgnoreCase(operation);
+        }
+        boolean gwc = normalized.endsWith("/gwc/service/wms");
+        boolean tiledWms = (normalized.endsWith("/wms") || normalized.endsWith("/ows"))
+                && "true".equalsIgnoreCase(parameter(request, "tiled"));
+        return (gwc || tiledWms) && "GetMap".equalsIgnoreCase(operation)
+                && dimension(parameter(request, "width")) && dimension(parameter(request, "height"));
     }
 
     private static String parameter(HttpServletRequest request, String name) {
