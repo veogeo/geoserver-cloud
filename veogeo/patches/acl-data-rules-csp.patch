@@ -37,6 +37,18 @@ diff --git a/src/community/acl/web/src/main/java/org/geoserver/acl/plugin/web/co
 index 17fc5a1..88584b2 100644
 --- a/src/community/acl/web/src/main/java/org/geoserver/acl/plugin/web/components/RulesTablePanel.java
 +++ b/src/community/acl/web/src/main/java/org/geoserver/acl/plugin/web/components/RulesTablePanel.java
+@@ -163,9 +163,10 @@ public final class RulesTablePanel<R extends Serializable> extends GeoServerTabl
+         public void renderHead(org.apache.wicket.markup.head.IHeaderResponse response) {
+             super.renderHead(response);
+             // if the panel-specific CSS file contains actual css then have the browser load the css
+             if (!isCssEmpty) {
+                 response.render(org.apache.wicket.markup.head.CssHeaderItem.forReference(
+                         new org.apache.wicket.request.resource.PackageResourceReference(
+-                                getClass(), getClass().getSimpleName() + ".css")));
++                                getClass(),
++                                org.geoserver.web.util.WebUtils.toResourceName(UpDownButtonsPanel.class, "css"))));
+             }
+         }
 @@ -191,10 +191,8 @@ public final class RulesTablePanel<R extends Serializable> extends GeoServerTabl
                  }
  

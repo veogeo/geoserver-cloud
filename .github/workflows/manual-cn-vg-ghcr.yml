@@ -85,6 +85,7 @@ jobs:
           acl_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-data-rules-csp.patch"
           git -C "$geoserver_dir" apply --check "$acl_patch_file"
           git -C "$geoserver_dir" apply "$acl_patch_file"
+          python3 "$GITHUB_WORKSPACE/veogeo/scripts/verify-acl-webui-overlay.py" "$geoserver_dir"
           acl_version_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-version-3.0.5.patch"
           git -C "$geoserver_dir" apply --check "$acl_version_patch_file"
           git -C "$geoserver_dir" apply "$acl_version_patch_file"
