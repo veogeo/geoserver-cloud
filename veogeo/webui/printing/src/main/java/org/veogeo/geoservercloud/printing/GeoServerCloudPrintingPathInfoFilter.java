@@ -53,8 +53,8 @@ public final class GeoServerCloudPrintingPathInfoFilter implements Filter, Order
             applicationPath = applicationPath.substring(contextPath.length());
         }
 
-        int pdfPath = applicationPath.lastIndexOf("/pdf");
-        if (pdfPath < 0) {
+        int pdfPath = 0;
+        if (!applicationPath.startsWith("/pdf")) {
             return null;
         }
 
