@@ -72,3 +72,9 @@ gs-printing XML with `GeoServerCloudPrintingController`. It normalizes path
 info immediately before invoking MapFish, after Spring has routed the request.
 This covers POST requests whose path info is reset downstream of the filter.
 The packaging check verifies the generated bean and controller are included.
+
+The printing controller and path filter are packaged in the printing-support
+module. Spring's XML transpiler loads the controller while compiling the
+printing auto-configuration, so the build installs the support JAR first and
+adds it to the annotation processor classpath and WebUI image. The packaging
+check verifies the generated reference and both support classes.

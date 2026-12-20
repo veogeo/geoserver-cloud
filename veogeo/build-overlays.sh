@@ -72,6 +72,11 @@ build_printing_module() (
   }
   trap restore_maven_jars EXIT
 
+  # The XML transpiler loads controller classes in its own classloader.
+  # Install the support JAR before compiling the auto-configuration module.
+  "$repo_root/mvnw" -f "$veogeo_dir/pom.xml" -pl webui/printing-support \
+    -Drevision="$revision" -DskipTests clean install
+
   "$repo_root/mvnw" -f "$veogeo_dir/pom.xml" -pl "$module_path" \
     -Drevision="$revision" dependency:copy-dependencies \
     -DincludeScope=runtime -DincludeArtifactIds=gs-printing,print-lib \
@@ -120,7 +125,7 @@ build_module security/oidc-login veogeo-geoserver-cloud-oidc-login webui \
 
 # Printing is an independent WebUI integration overlay. Keep the OIDC image as
 # its base so both features are available in the same WebUI image.
-PRINTING_WEBUI_ARTIFACTS="gs-printing,print-lib,xercesImpl,pdfbox,pdfbox-io,fontbox,pdfbox-tools,jai_imageio,batik-transcoder,batik-anim,batik-css,batik-ext,batik-parser,batik-svg-dom,batik-awt-util,xmlgraphics-commons,batik-bridge,batik-script,batik-dom,batik-gvt,batik-shared-resources,batik-svggen,batik-util,batik-constants,batik-i18n,batik-xml,openpdf,json,metrics-core,metrics-jakarta-servlets,metrics-healthchecks,metrics-json,metrics-jvm,metrics-httpclient,metrics-jmx,commons-logging"
+PRINTING_WEBUI_ARTIFACTS="veogeo-geoserver-cloud-webui-printing-support,gs-printing,print-lib,xercesImpl,pdfbox,pdfbox-io,fontbox,pdfbox-tools,jai_imageio,batik-transcoder,batik-anim,batik-css,batik-ext,batik-parser,batik-svg-dom,batik-awt-util,xmlgraphics-commons,batik-bridge,batik-script,batik-dom,batik-gvt,batik-shared-resources,batik-svggen,batik-util,batik-constants,batik-i18n,batik-xml,openpdf,json,metrics-core,metrics-jakarta-servlets,metrics-healthchecks,metrics-json,metrics-jvm,metrics-httpclient,metrics-jmx,commons-logging"
 webui_overlay_image="${WEBUI_OVERLAY_IMAGE:-geoserver-cloud-webui-oidc:local}"
 webui_oidc_base_image="${webui_overlay_image}-oidc-base"
 docker tag "$webui_overlay_image" "$webui_oidc_base_image"

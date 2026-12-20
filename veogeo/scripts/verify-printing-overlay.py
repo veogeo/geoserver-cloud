@@ -35,12 +35,16 @@ def main(library_dir: Path, overlay_jar: Path) -> None:
                 if name.endswith(".xml") and BEAN_ID in archive.read(name):
                     raise SystemExit(f"{jar.name}!/{name} still defines {BEAN_ID.decode()}")
 
+    support_jar = one(library_dir, "veogeo-geoserver-cloud-webui-printing-support-*.jar")
+    with ZipFile(support_jar) as support:
+        support.read(FILTER_CLASS)
+        support.read("org/veogeo/geoservercloud/printing/GeoServerCloudPrintingController.class")
+
     with ZipFile(overlay_jar) as archive:
         names = archive.namelist()
         try:
             generated = archive.read(CONFIG_CLASS)
-            archive.read(FILTER_CLASS)
-            archive.read("org/veogeo/geoservercloud/printing/GeoServerCloudPrintingController.class")
+            pass
         except KeyError as error:
             raise SystemExit("Transpiled config or path-info filter is missing") from error
         if OVERLAY_CONTROLLER not in generated:
