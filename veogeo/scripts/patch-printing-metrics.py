@@ -42,6 +42,12 @@ def main(jar_path: Path) -> None:
     if removed != 1 or BEAN_ID in patched:
         raise SystemExit(f"Could not remove exactly one metrics bean from {jar_path.name}")
 
+    if jar_path.name.startswith("gs-printing-"):
+        upstream = b"org.geoserver.printing.PrintingServletWrappingController"
+        overlay = b"org.veogeo.geoservercloud.printing.GeoServerCloudPrintingController"
+        if patched.count(upstream) != 1:
+            raise SystemExit("Expected one upstream Printing servlet wrapper")
+        patched = patched.replace(upstream, overlay)
     ET.fromstring(patched)
     entries[index] = (info, patched)
 

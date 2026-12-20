@@ -52,6 +52,15 @@ class GeoServerCloudPrintingPathInfoFilterTest {
     }
 
     @Test
+    void restoresPostPathAtServletBoundary() {
+        var request = new MockHttpServletRequest("POST", "/pdf/print.pdf");
+        request.setPathInfo("");
+        var normalized = GeoServerCloudPrintingController.withPrintPathInfo(request);
+        assertThat(normalized.getPathInfo()).isEqualTo("/print.pdf");
+        assertThat(normalized.getMethod()).isEqualTo("POST");
+    }
+
+    @Test
     void leavesNonPdfRequestsUntouched() throws Exception {
         var request = new MockHttpServletRequest("GET", "/web/pdf/info.json");
         var response = new MockHttpServletResponse();

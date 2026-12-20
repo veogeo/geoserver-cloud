@@ -66,3 +66,9 @@ logger is discarded by the upstream code. It rejects unexpected versions,
 signed JARs, and changes to the expected instruction. The build restores the
 original Maven JARs on exit. Runtime acceptance requires a successful PDF
 response from the canonical endpoint.
+
+The build also replaces the `printingWrapper` bean class in the isolated
+gs-printing XML with `GeoServerCloudPrintingController`. It normalizes path
+info immediately before invoking MapFish, after Spring has routed the request.
+This covers POST requests whose path info is reset downstream of the filter.
+The packaging check verifies the generated bean and controller are included.
