@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 BEAN_ID = b"loggingMetricsConfigurator"
 REPORTER = b"com/codahale/metrics/log4j2/InstrumentedAppender"
-UPSTREAM_CONTROLLER = b"org/geoserver/printing/PrintingServletWrappingController"
+OVERLAY_CONTROLLER = b"org/veogeo/geoservercloud/printing/GeoServerCloudPrintingController"
 CONFIG_CLASS = "org/veogeo/geoservercloud/printing/GeoServerPrintingAutoConfiguration_Generated.class"
 FILTER_CLASS = "org/veogeo/geoservercloud/printing/GeoServerCloudPrintingPathInfoFilter.class"
 
@@ -40,10 +40,11 @@ def main(library_dir: Path, overlay_jar: Path) -> None:
         try:
             generated = archive.read(CONFIG_CLASS)
             archive.read(FILTER_CLASS)
+            archive.read("org/veogeo/geoservercloud/printing/GeoServerCloudPrintingController.class")
         except KeyError as error:
             raise SystemExit("Transpiled config or path-info filter is missing") from error
-        if UPSTREAM_CONTROLLER not in generated:
-            raise SystemExit("Transpiled Printing config no longer references the upstream wrapper")
+        if OVERLAY_CONTROLLER not in generated:
+            raise SystemExit("Transpiled Printing config does not reference the VeoGeo servlet wrapper")
         for name in names:
             if name.endswith(".class"):
                 data = archive.read(name)
