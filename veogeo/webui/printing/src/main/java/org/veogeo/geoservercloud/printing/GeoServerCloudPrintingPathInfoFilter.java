@@ -21,13 +21,13 @@ public final class GeoServerCloudPrintingPathInfoFilter implements Filter, Order
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
-        if (!(request instanceof HttpServletRequest httpRequest) || httpRequest.getPathInfo() != null) {
+        if (!(request instanceof HttpServletRequest httpRequest)) {
             chain.doFilter(request, response);
             return;
         }
 
         String pathInfo = pathInfoFor(httpRequest);
-        if (pathInfo == null) {
+        if (pathInfo == null || pathInfo.equals(httpRequest.getPathInfo())) {
             chain.doFilter(request, response);
             return;
         }

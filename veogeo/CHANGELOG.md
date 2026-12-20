@@ -1,3 +1,18 @@
+## 2026-12-19 — Correct MapFish paths and revalidate direct GWC tiles
+
+The printing wrapper previously left any non-null servlet path info untouched,
+including the empty or full application path supplied by Spring MVC. MapFish
+uses that value for dispatch and to remove the endpoint from advertised URLs.
+Derive the path after `/pdf` for each printing request, preserving already
+correct values. Tests cover empty and incorrect path info and non-print routes.
+
+The gateway cache adjustment cannot affect direct browser requests to GWC.
+Register a response filter after JWT processing that hashes successful small
+GWC GetMap images after the downstream authorization checks. It enables private
+revalidation and returns 304 for an unchanged representation. Errors and
+non-tile requests keep their original policy. Tests cover changed, unchanged
+and denied responses. Verify the direct Cloud Run route after deployment.
+
 ## 2026-12-18 — Stabilize gateway timeout verification
 
 The amd64 build failed in `GatewayHttpClientAutoConfigurationIT` while
