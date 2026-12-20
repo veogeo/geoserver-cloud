@@ -12,6 +12,11 @@
   <description>Loads GeoServer Printing in the GeoServer Cloud WebUI service.</description>
   <dependencies>
     <dependency>
+      <groupId>org.veogeo.geoservercloud</groupId>
+      <artifactId>veogeo-geoserver-cloud-webui-printing-support</artifactId>
+      <version>${revision}</version>
+    </dependency>
+    <dependency>
       <groupId>org.geoserver.extension</groupId>
       <artifactId>gs-printing</artifactId>
       <version>${gs.version}</version>
@@ -53,6 +58,11 @@
         <artifactId>maven-compiler-plugin</artifactId>
         <configuration>
           <annotationProcessorPaths>
+            <path>
+              <groupId>org.veogeo.geoservercloud</groupId>
+              <artifactId>veogeo-geoserver-cloud-webui-printing-support</artifactId>
+              <version>${revision}</version>
+            </path>
             <path>
               <groupId>org.projectlombok</groupId>
               <artifactId>lombok</artifactId>
