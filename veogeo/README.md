@@ -39,3 +39,13 @@ gateway and WebUI sessions in PostgreSQL. The gateway browser-cache patch also
 covers tiled GetMap requests to /ows and /wms. Responses remain private and
 vary by Authorization and Cookie. CORS preflight permissions are cached by
 the browser per URL, so distinct tile URLs can still produce OPTIONS requests.
+
+### Bearer forwarding regression
+
+The build-only `gateway-bearer-forwarding-test.patch` adds a WireMock test to
+the gateway's shared-auth suite. It sends valid-shaped and opaque Bearer
+strings, checks that the upstream receives the exact value, verifies that
+identity headers are absent, and checks that no gateway session is created.
+Service-side validation is covered separately. The patch is applied after
+the existing gateway test stability patch and verified by the full Maven
+build. See issue #28.

@@ -56,7 +56,7 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '25.0.5+2'
           cache: maven
 
       - name: Set image names and tags
@@ -140,6 +140,9 @@ jobs:
           gateway_test_patch="$GITHUB_WORKSPACE/veogeo/patches/gateway-pool-timeout-test-stability.patch"
           git -C "$GITHUB_WORKSPACE" apply --check "$gateway_test_patch"
           git -C "$GITHUB_WORKSPACE" apply "$gateway_test_patch"
+          bearer_test_patch="$GITHUB_WORKSPACE/veogeo/patches/gateway-bearer-forwarding-test.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$bearer_test_patch"
+          git -C "$GITHUB_WORKSPACE" apply "$bearer_test_patch"
           git -C "$GITHUB_WORKSPACE" diff --check
           git -C "$geoserver_dir" diff --check
 

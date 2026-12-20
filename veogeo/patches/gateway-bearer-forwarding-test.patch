@@ -1,0 +1,25 @@
+--- a/src/apps/infrastructure/gateway-webmvc/src/test/java/org/geoserver/cloud/gateway/filter/GatewaySharedAuthTest.java
++++ b/src/apps/infrastructure/gateway-webmvc/src/test/java/org/geoserver/cloud/gateway/filter/GatewaySharedAuthTest.java
+@@ -384,6 +384,22 @@
+                 .isNull();
+     }
+ 
++    @Test
++    @Order(8)
++    @DisplayName("forwards bearer credentials unchanged without creating a gateway session")
++    void forwardsBearerWithoutIntrospection(WireMockRuntimeInfo runtimeInfo) {
++        for (String bearer : List.of("Bearer test-access-token", "Bearer opaque-test-token")) {
++            EntityExchangeResult<String> response = getCapabilities("Authorization", bearer);
++            assertThat(response.getResponseBody()).startsWith("<WMS_Capabilities");
++            LoggedRequest request =
++                    runtimeInfo.getWireMock().getServeEvents().getFirst().getRequest();
++            assertThat(request.getHeader("Authorization")).isEqualTo(bearer);
++            assertThat(request.getHeader("x-gsc-username")).isNull();
++            assertThat(request.getHeader("x-gsc-roles")).isNull();
++            assertThat(getJSessionIdCookie(response.getResponseHeaders())).isNull();
++        }
++    }
++
+     /** Returns the JSESSIONID cookie value from the response, or {@code null} if not present. */
+     private String getJSessionIdCookie(HttpHeaders responseHeaders) {
+         List<String> cookies = responseHeaders.get("Set-Cookie");
