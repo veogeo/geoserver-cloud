@@ -57,6 +57,24 @@ class BrowserTileCacheFilterTest {
     }
 
     @Test
+    void recognizesTiledWmsAndWmts() throws Exception {
+        var wms = new MockHttpServletRequest("GET", "/ows");
+        wms.addParameter("request", "GetMap");
+        wms.addParameter("width", "256");
+        wms.addParameter("height", "256");
+        assertThat(BrowserTileCacheFilter.isTileRequest(wms)).isFalse();
+        wms.addParameter("tiled", "true");
+        assertThat(BrowserTileCacheFilter.isTileRequest(wms)).isTrue();
+        var wmts = new MockHttpServletRequest("GET", "/gwc/service/wmts");
+        wmts.addParameter("request", "GetTile");
+        assertThat(BrowserTileCacheFilter.isTileRequest(wmts)).isTrue();
+        var response = render(wmts, "tile", 200);
+        assertThat(response.getHeader("ETag")).isNotBlank();
+        wmts.addParameter("request", "GetCapabilities");
+        assertThat(BrowserTileCacheFilter.isTileRequest(wmts)).isFalse();
+    }
+
+    @Test
     void excludesNonTileRequestsAndLargeImages() {
         var request = tile();
         request.setParameter("WIDTH", "2048");

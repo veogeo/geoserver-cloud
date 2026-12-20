@@ -42,7 +42,7 @@
 +                contentType.toLowerCase(Locale.ROOT).startsWith("image/")))) {
 +            return;
 +        }
-+        response.headers().set("Cache-Control", "private, max-age=" + seconds + ", must-revalidate");
++        response.headers().set("Cache-Control", response.headers().getFirst("ETag") != null ? "private, no-cache, must-revalidate" : "private, max-age=" + seconds + ", must-revalidate");
 +        response.headers().remove("Pragma");
 +        response.headers().remove("Expires");
 +        response.headers().add("Vary", "Authorization, Cookie");
