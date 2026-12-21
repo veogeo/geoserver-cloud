@@ -35,7 +35,9 @@ class BrowserTileCacheFilterTest {
     void revalidatesOnlyAfterDownstreamAuthorization() throws Exception {
         var first = render(tile(), "image-one", 200);
         assertThat(first.getStatus()).isEqualTo(200);
-        assertThat(first.getHeader("Cache-Control")).contains("private", "no-cache").doesNotContain("no-store");
+        assertThat(first.getHeader("Cache-Control"))
+                .contains("private", "max-age=300", "must-revalidate")
+                .doesNotContain("no-cache", "no-store");
         assertThat(first.getHeaders("Vary")).anyMatch(value -> value.contains("Authorization"));
         String etag = first.getHeader("ETag");
         assertThat(etag).isNotBlank();
@@ -54,6 +56,23 @@ class BrowserTileCacheFilterTest {
         assertThat(denied.getStatus()).isEqualTo(403);
         assertThat(denied.getHeader("Cache-Control")).contains("no-store");
         assertThat(denied.getHeader("ETag")).isNull();
+    }
+
+    @Test
+    void credentialedRequestsAlwaysRevalidate() throws Exception {
+        for (String header : new String[] {"Authorization", "Cookie", "X-GSC-Username", "X-GSC-Roles"}) {
+            var request = tile();
+            request.addHeader(header, "test-value");
+            var response = render(request, "image", 200);
+            assertThat(response.getHeader("Cache-Control")).contains("private", "no-cache", "must-revalidate");
+            assertThat(response.getHeaders("Vary")).anyMatch(value -> value.contains(header));
+        }
+        var query = tile();
+        query.addParameter("authkey", "test-value");
+        assertThat(render(query, "image", 200).getHeader("Cache-Control")).contains("no-cache");
+        var principal = tile();
+        principal.setRemoteUser("test-user");
+        assertThat(render(principal, "image", 200).getHeader("Cache-Control")).contains("no-cache");
     }
 
     @Test

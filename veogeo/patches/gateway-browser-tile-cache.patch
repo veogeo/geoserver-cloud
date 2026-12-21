@@ -8,7 +8,7 @@
  import java.util.Map;
  import org.geoserver.cloud.autoconfigure.gateway.SecureHeadersProperties;
  import org.springframework.web.context.WebApplicationContext;
-@@ -52,7 +53,40 @@
+@@ -52,7 +53,42 @@
                  }
              });
          }
@@ -42,9 +42,11 @@
 +                contentType.toLowerCase(Locale.ROOT).startsWith("image/")))) {
 +            return;
 +        }
-+        response.headers().set("Cache-Control", response.headers().getFirst("ETag") != null ? "private, no-cache, must-revalidate" : "private, max-age=" + seconds + ", must-revalidate");
-+        response.headers().remove("Pragma");
-+        response.headers().remove("Expires");
++        // Preserve the service's policy, including credential-dependent freshness.
++        // A missing upstream policy is conservatively revalidated.
++        if (response.headers().getFirst("Cache-Control") == null) {
++            response.headers().set("Cache-Control", "private, no-cache, must-revalidate");
++        }
 +        response.headers().add("Vary", "Authorization, Cookie");
      }
  

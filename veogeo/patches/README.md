@@ -58,7 +58,7 @@ build, WPS capabilities tests and Mockito agent startup logs.
 
 ### Gateway browser tile cache
 
-Apply gateway-browser-tile-cache.patch after the CORS patch in the isolated build of the pinned GeoServer Cloud source. Setting NOXT_BROWSER_TILE_CACHE_SECONDS enables private caching for successful GWC tile images with validators and their 304 responses. Authorization and cookie vary the cache. Other responses retain their headers. Verify with tile GET and conditional GET after deployment.
+Apply gateway-browser-tile-cache.patch after the CORS patch in the isolated build of the pinned GeoServer Cloud source. Setting NOXT_BROWSER_TILE_CACHE_SECONDS enables handling for successful GWC tile images and their 304 responses. The gateway preserves the service Cache-Control policy and falls back to private revalidation when it is absent. Authorization and cookie vary the cache. Other responses retain their headers. Verify fresh anonymous reuse, credentialed revalidation and conditional GET after deployment. Target the current GeoServer Cloud source 66e56f383c6f16ae6f256e61d0edc268282a02b4. This patch follows gateway-cors-preflight-cache.patch.
 
 ## WPS download registration and GeoPackage
 
