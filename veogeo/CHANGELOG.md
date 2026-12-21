@@ -1,5 +1,7 @@
 ## 2026-12-19 — Correct MapFish paths and revalidate direct GWC tiles
 
+- Serialize keystore initialization and key access during concurrent catalog reads. Add a deterministic concurrent-reader regression test. See #44.
+
 The printing wrapper previously left any non-null servlet path info untouched,
 including the empty or full application path supplied by Spring MVC. MapFish
 uses that value for dispatch and to remove the endpoint from advertised URLs.

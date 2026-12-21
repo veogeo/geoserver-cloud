@@ -89,6 +89,14 @@ jobs:
           acl_version_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-version-3.0.5.patch"
           git -C "$geoserver_dir" apply --check "$acl_version_patch_file"
           git -C "$geoserver_dir" apply "$acl_version_patch_file"
+          keystore_patch="$GITHUB_WORKSPACE/veogeo/patches/geoserver-keystore-initialization.patch"
+          git -C "$geoserver_dir" apply --check "$keystore_patch"
+          git -C "$geoserver_dir" apply "$keystore_patch"
+          grep -Fq 'protected synchronized void assertActivatedKeyStore()' "$geoserver_dir/src/main/src/main/java/org/geoserver/security/KeyStoreProviderImpl.java"
+          test_patch="$GITHUB_WORKSPACE/veogeo/patches/keystore-concurrency-test.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$test_patch"
+          git -C "$GITHUB_WORKSPACE" apply "$test_patch"
+          test -f "$GITHUB_WORKSPACE/src/main/src/test/java/org/geoserver/security/KeyStoreProviderConcurrencyTest.java"
           # Backport GeoServer #10214: pgconfig already maps and tests the native GWC memory cache flag.
           gwc_memory_cache_commit=78c033c07df3ababd3d254ccde16ee93a9d8f689
           gwc_memory_cache_patch="$RUNNER_TEMP/geoserver-gwc-memory-cache.patch"
