@@ -104,3 +104,16 @@ revalidation for responses carrying an ETag. Other requests and denials retain
 their existing cache policy. Tests cover route selection, unchanged and
 changed bytes, and denied requests. Verify a real GetTile and tiled GetMap
 through the gateway after deployment.
+
+
+### Browser freshness for WMS and WMTS tiles
+
+The service filter assigns anonymous successful tile images
+`private, max-age=300, must-revalidate`. Within five minutes the browser may
+reuse the image without a network request. After expiry, the content ETag
+allows revalidation. Requests with credentials, cookies, identity headers or
+known credential query parameters retain `private, no-cache, must-revalidate`
+so authorization is checked on each request. Vary separates identities.
+The gateway preserves the upstream cache policy and uses revalidation when
+it is missing. A public permission or data change can take up to five minutes
+to reach a browser holding a fresh tile. Browsers may evict tiles earlier.
