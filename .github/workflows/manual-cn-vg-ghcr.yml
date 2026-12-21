@@ -3,6 +3,8 @@ name: Manual cn-vg build to GHCR
 on:
   push:
     branches: [cn-vg]
+  pull_request:
+    branches: [cn-vg]
 
 permissions:
   contents: read
@@ -14,6 +16,7 @@ concurrency:
 
 jobs:
   merge-gate:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -89,6 +92,14 @@ jobs:
           acl_version_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-version-3.0.5.patch"
           git -C "$geoserver_dir" apply --check "$acl_version_patch_file"
           git -C "$geoserver_dir" apply "$acl_version_patch_file"
+          keystore_patch="$GITHUB_WORKSPACE/veogeo/patches/geoserver-keystore-initialization.patch"
+          git -C "$geoserver_dir" apply --check "$keystore_patch"
+          git -C "$geoserver_dir" apply "$keystore_patch"
+          grep -Fq 'protected synchronized void assertActivatedKeyStore()' "$geoserver_dir/src/main/src/main/java/org/geoserver/security/KeyStoreProviderImpl.java"
+          test_patch="$GITHUB_WORKSPACE/veogeo/patches/keystore-concurrency-test.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$test_patch"
+          git -C "$GITHUB_WORKSPACE" apply "$test_patch"
+          test -f "$GITHUB_WORKSPACE/src/main/src/test/java/org/geoserver/security/KeyStoreProviderConcurrencyTest.java"
           # Backport GeoServer #10214: pgconfig already maps and tests the native GWC memory cache flag.
           gwc_memory_cache_commit=78c033c07df3ababd3d254ccde16ee93a9d8f689
           gwc_memory_cache_patch="$RUNNER_TEMP/geoserver-gwc-memory-cache.patch"
@@ -299,3 +310,110 @@ jobs:
                 "${REPOSITORY}/${image}:${TAG}-arm64"
             done
           done
+
+  # Validate the same build-only patches on PRs without publishing images.
+  validate-pr:
+    if: github.event_name == 'pull_request'
+    name: Validate patched GeoServer and Cloud tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout PR and pinned submodules
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Set up pinned Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25.0.5+8'
+          cache: maven
+      - name: Verify exact Temurin build
+        run: java -version 2>&1 | grep -F '25.0.5+8'
+      - name: Apply build-only ACL, CSP, Bearer, SLDService, WPS, Pub/Sub, COG, CORS, and base-image patches
+        shell: bash
+        run: |
+          set -euo pipefail
+          geoserver_dir="$GITHUB_WORKSPACE/geoserver_submodule/geoserver"
+          acl_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-data-rules-csp.patch"
+          git -C "$geoserver_dir" apply --check "$acl_patch_file"
+          git -C "$geoserver_dir" apply "$acl_patch_file"
+          python3 "$GITHUB_WORKSPACE/veogeo/scripts/verify-acl-webui-overlay.py" "$geoserver_dir"
+          acl_version_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-version-3.0.5.patch"
+          git -C "$geoserver_dir" apply --check "$acl_version_patch_file"
+          git -C "$geoserver_dir" apply "$acl_version_patch_file"
+          keystore_patch="$GITHUB_WORKSPACE/veogeo/patches/geoserver-keystore-initialization.patch"
+          git -C "$geoserver_dir" apply --check "$keystore_patch"
+          git -C "$geoserver_dir" apply "$keystore_patch"
+          grep -Fq 'protected synchronized void assertActivatedKeyStore()' "$geoserver_dir/src/main/src/main/java/org/geoserver/security/KeyStoreProviderImpl.java"
+          test_patch="$GITHUB_WORKSPACE/veogeo/patches/keystore-concurrency-test.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$test_patch"
+          git -C "$GITHUB_WORKSPACE" apply "$test_patch"
+          test -f "$GITHUB_WORKSPACE/src/main/src/test/java/org/geoserver/security/KeyStoreProviderConcurrencyTest.java"
+          # Backport GeoServer #10214: pgconfig already maps and tests the native GWC memory cache flag.
+          gwc_memory_cache_commit=78c033c07df3ababd3d254ccde16ee93a9d8f689
+          gwc_memory_cache_patch="$RUNNER_TEMP/geoserver-gwc-memory-cache.patch"
+          git -C "$geoserver_dir" fetch --no-tags --depth=2 origin "$gwc_memory_cache_commit"
+          git -C "$geoserver_dir" diff --no-ext-diff --binary "$gwc_memory_cache_commit^" "$gwc_memory_cache_commit" > "$gwc_memory_cache_patch"
+          git -C "$geoserver_dir" apply --check "$gwc_memory_cache_patch"
+          git -C "$geoserver_dir" apply "$gwc_memory_cache_patch"
+          cog_config_patch_file="$GITHUB_WORKSPACE/veogeo/patches/cog-config-encrypted-fields.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$cog_config_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$cog_config_patch_file"
+          service_patch_file="$GITHUB_WORKSPACE/veogeo/patches/service-bearer-auth-apps.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$service_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$service_patch_file"
+          sldservice_patch_file="$GITHUB_WORKSPACE/veogeo/patches/restconfig-sldservice-dependency.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$sldservice_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$sldservice_patch_file"
+          wps_download_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-download-estimator.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$wps_download_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$wps_download_patch_file"
+          wps_registration_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-download-bean-registration.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$wps_registration_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$wps_registration_patch_file"
+          wps_formats_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-download-registration-order-and-geopackage.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$wps_formats_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$wps_formats_patch_file"
+          wps_parameter_io_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-download-parameter-io.patch"
+          git apply --check "$wps_parameter_io_patch_file"
+          git apply "$wps_parameter_io_patch_file"
+          export_formats_patch_file="$GITHUB_WORKSPACE/veogeo/patches/excel-wfs-netcdf-wcs.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$export_formats_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$export_formats_patch_file"
+          kmz_patch_file="$GITHUB_WORKSPACE/veogeo/patches/kmz-wfs-output.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$kmz_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$kmz_patch_file"
+          wps_mapping_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-url-mapping-mockito-agent.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$wps_mapping_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$wps_mapping_patch_file"
+          pubsub_patch_file="$GITHUB_WORKSPACE/veogeo/patches/pubsub-anonymous-subscription-expiration.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$pubsub_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$pubsub_patch_file"
+          gateway_cors_patch_file="$GITHUB_WORKSPACE/veogeo/patches/gateway-cors-preflight-cache.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$gateway_cors_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$gateway_cors_patch_file"
+          browser_cache_patch_file="$GITHUB_WORKSPACE/veogeo/patches/gateway-browser-tile-cache.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$browser_cache_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$browser_cache_patch_file"
+          apt_patch_file="$GITHUB_WORKSPACE/veogeo/patches/base-image-apt-https-retries.patch"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero --check "$apt_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero "$apt_patch_file"
+          test_cleanup_patch_file="$GITHUB_WORKSPACE/veogeo/patches/test-datadir-temp-cleanup.patch"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero --check "$test_cleanup_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero "$test_cleanup_patch_file"
+          gateway_test_patch="$GITHUB_WORKSPACE/veogeo/patches/gateway-pool-timeout-test-stability.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$gateway_test_patch"
+          git -C "$GITHUB_WORKSPACE" apply "$gateway_test_patch"
+          bearer_test_patch="$GITHUB_WORKSPACE/veogeo/patches/gateway-bearer-forwarding-test.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$bearer_test_patch"
+          git -C "$GITHUB_WORKSPACE" apply "$bearer_test_patch"
+          git -C "$GITHUB_WORKSPACE" diff --check
+          git -C "$geoserver_dir" diff --check
+
+      - name: Build dependencies and run Cloud tests
+        run: |
+          make deps install
+          ./mvnw verify -Dfmt.skip -ntp -T2 -DforkCount=1

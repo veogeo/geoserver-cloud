@@ -111,3 +111,18 @@ the resource with the same `WebUtils.toResourceName` method used to detect it.
 The build checks the materialized Java, HTML and CSS with
 `verify-acl-webui-overlay.py`. The authenticated browser test checks computed
 visibility, wrapping, pagination, search and editing under the strict CSP.
+
+
+## Concurrent keystore initialization
+
+Target Cloud 13f224b525d7d0e99ccf4a17959c3009c0207355 and
+GeoServer submodule 201f1f88eba52a92a755c0a8db636ffe5bb1940c.
+Apply geoserver-keystore-initialization.patch to the isolated submodule after
+acl-version-3.0.5.patch, then apply keystore-concurrency-test.patch to the
+isolated Cloud checkout. The provider previously exposed its KeyStore before
+load completed. Synchronization protects initialization, key access and
+reload, and a failed load clears the incomplete instance. The Cloud test
+blocks the resource read while another thread requests a key, then verifies
+both readers receive the loaded key. The full Maven test suite runs in Actions.
+Issue https://github.com/veogeo/geoserver-cloud/issues/44 records the observed
+WFS failures and deployment verification.
