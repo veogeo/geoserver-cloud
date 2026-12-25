@@ -32,6 +32,18 @@ For a different identity provider, configure the generic OIDC properties. At min
 
 All product-specific Java, XML, Maven, image, and test files in this directory can be reviewed and released independently. Changes to upstream GeoServer Cloud versions are consumed through the inherited parent and dependency versions; no upstream source files need project-specific edits. The pinned GeoServer submodule `320638af` and GeoServer Cloud both use ACL 3.1.0. Upstream now supplies the ACL action-button visibility classes and the GWC Hazelcast memory cache, so the build verifies those features instead of applying the former ACL and GWC backports.
 
+### Synchronizing upstream
+
+Keep `main` as the upstream source, `cn-vg-dev` as the integration branch, and
+`cn-vg` as the release branch. For each upstream update, create a branch from
+`cn-vg-dev`, merge `main` into it, and resolve the GeoServer submodule pointer
+against its integration branch. Check whether each build-only patch still
+applies or has become part of upstream. Open a PR into `cn-vg-dev`; its CI runs
+the Cloud tests and builds local VeoGeo overlay images without publishing
+them. Promote a validated `cn-vg-dev` to `cn-vg` through a separate PR. The
+`cn-vg` push workflow publishes images only after that merge. Keep VeoGeo
+overlay and patch commits out of `main`.
+
 ### Browser sessions and tile caching
 
 The optional [JDBC session overlay](security/session-jdbc/README.md) persists
