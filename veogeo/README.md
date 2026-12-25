@@ -30,7 +30,7 @@ For a different identity provider, configure the generic OIDC properties. At min
 
 ## Upstream maintenance boundary
 
-All product-specific Java, XML, Maven, image, and test files in this directory can be reviewed and released independently. Changes to upstream GeoServer Cloud versions are consumed through the inherited parent and dependency versions; no upstream source files need project-specific edits. The ACL compatibility patch, when needed for a particular dependency revision, belongs under `patches/` and is applied only by the overlay build process. The `patches/acl-version-3.0.5.patch` build step aligns the ACL modules compiled from the pinned GeoServer submodule with GeoServer Cloud's ACL 3.0.5 BOM; remove it when that submodule declares 3.0.5 or a later compatible version.
+All product-specific Java, XML, Maven, image, and test files in this directory can be reviewed and released independently. Changes to upstream GeoServer Cloud versions are consumed through the inherited parent and dependency versions; no upstream source files need project-specific edits. The pinned GeoServer submodule `320638af` and GeoServer Cloud both use ACL 3.1.0. Upstream now supplies the ACL action-button visibility classes and the GWC Hazelcast memory cache, so the build verifies those features instead of applying the former ACL and GWC backports.
 
 ### Browser sessions and tile caching
 
@@ -81,7 +81,7 @@ check verifies the generated reference and both support classes.
 
 ### Offline stock print layout
 
-The pinned GeoServer 201f1f88 default layout refers to remote MapFish and
+The pinned GeoServer 320638af default layout refers to remote MapFish and
 GeoServer images. The MapFish logo endpoint can stall PDF rendering during
 DNS lookup. The isolated build runs patch-print-default.py after the metrics
 patch and before packaging. It checks the exact SHA-256 of the upstream

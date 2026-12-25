@@ -2,18 +2,38 @@
 
 These patches carry VeoGeo-specific integration without committing project-specific changes to GeoServer Cloud or its GeoServer submodule. GitHub Actions applies them to a disposable checkout. It checks each patch before applying it and inspects the resulting image for required artifacts.
 
+The active patches were checked against the synchronization from Cloud
+`2de5848` and GeoServer `320638af`. Older commit IDs below document each
+patch's original target; they are not the current submodule pin.
+
 ## Root repository patch order
 
-The order is defined by .github/workflows/manual-cn-vg-ghcr.yml:
+The order is defined by `.github/workflows/manual-cn-vg-ghcr.yml`. The build
+and PR validation jobs first verify upstream ACL and GWC, then apply the GeoServer
+keystore patch. Their root checkout patch order is:
 
-1. cog-config-encrypted-fields.patch preserves encrypted COG connection fields through configuration transpilation.
-2. service-bearer-auth-apps.patch registers the VeoGeo Bearer validator in service applications.
-3. restconfig-sldservice-dependency.patch packages GeoServer SLDService, the VeoGeo REST configuration integration, and XOM 1.3.9. XOM supplies nu.xom.Node, required by classification generation.
-4. wps-download-estimator.patch adds GeoServer's existing gs-wps-download extension to the shared GeoServer application dependency set, so it is present in the base image inherited by the WPS service. It declares `${gs.version}` explicitly because the extension is not managed in the Cloud dependency BOM. The workflow verifies the JAR in the WPS image after make.
-5. pubsub-anonymous-subscription-expiration.patch sets an eight-day TTL for newly provisioned default Pub/Sub consumer subscriptions. The configured message retention is seven days, so the TTL exceeds retention. Pub/Sub applies this policy to subscriptions created with the setting; it does not rewrite existing subscriptions. This change does not delete existing subscriptions or queued messages.
-6. gateway-cors-preflight-cache.patch keeps gateway CORS preflight handling compatible with browser requests.
-7. base-image-apt-https-retries.patch uses HTTPS package sources and retries during base-image package installation.
-8. test-datadir-temp-cleanup.patch removes test data directories reliably after tests.
+1. `keystore-concurrency-test.patch`
+2. `cog-config-encrypted-fields.patch`
+3. `service-bearer-auth-apps.patch`
+4. `restconfig-sldservice-dependency.patch`
+5. `wps-download-estimator.patch`
+6. `wps-download-bean-registration.patch`
+7. `wps-download-registration-order-and-geopackage.patch`
+8. `wps-download-parameter-io.patch`
+9. `excel-wfs-netcdf-wcs.patch`
+10. `kmz-wfs-output.patch`
+11. `wps-url-mapping-mockito-agent.patch`
+12. `pubsub-anonymous-subscription-expiration.patch`
+13. `gateway-cors-preflight-cache.patch`
+14. `gateway-browser-tile-cache.patch`
+15. `base-image-apt-https-retries.patch` (with `--unidiff-zero`)
+16. `test-datadir-temp-cleanup.patch` (with `--unidiff-zero`)
+17. `gateway-pool-timeout-test-stability.patch`
+18. `gateway-bearer-forwarding-test.patch`
+
+The WPS estimator patch places `gs-wps-download` in the shared base image
+and declares `${gs.version}` explicitly. The Pub/Sub patch sets an eight-day
+TTL for newly provisioned subscriptions; it does not change existing ones.
 
 ## Pub/Sub patch provenance and verification
 
@@ -100,25 +120,25 @@ only includes the process beans. WPS filters processes with unsupported input
 types, which can hide Download even when its Spring bean exists. The startup
 test requests DescribeProcess over HTTP. Verify the deployed endpoint too.
 
-## ACL Data Rules stylesheet
+## ACL and GWC supplied by upstream
 
-Target GeoServer submodule `201f1f88eba52a92a755c0a8db636ffe5bb1940c`.
-Apply `acl-data-rules-csp.patch` first in the isolated GeoServer checkout.
-The panel previously requested `UpDownButtonsPanel.css` through
-`getSimpleName()`, while Wicket packages `RulesTablePanel$UpDownButtonsPanel.css`.
-The browser therefore received no visibility rule. The patch now resolves
-the resource with the same `WebUtils.toResourceName` method used to detect it.
-The build checks the materialized Java, HTML and CSS with
-`verify-acl-webui-overlay.py`. The authenticated browser test checks computed
-visibility, wrapping, pagination, search and editing under the strict CSP.
+GeoServer `320638af` uses CSS classes from its theme for ACL action-button
+visibility and declares `geoserver-acl.version` 3.1.0, matching GeoServer
+Cloud's `acl.version`. The former `acl-data-rules-csp.patch` and
+`acl-version-3.0.5.patch` are retired. The workflow runs
+`verify-acl-webui-overlay.py` against the upstream sources and checks that
+the GWC Hazelcast module exists. GeoServer commit `78c033c0` for the GWC
+memory cache is already an ancestor of `320638af`, so the workflow no longer
+fetches and reapplies it. Runtime ACL browser verification remains necessary.
 
 
 ## Concurrent keystore initialization
 
 Target Cloud 13f224b525d7d0e99ccf4a17959c3009c0207355 and
-GeoServer submodule 201f1f88eba52a92a755c0a8db636ffe5bb1940c.
-Apply geoserver-keystore-initialization.patch to the isolated submodule after
-acl-version-3.0.5.patch, then apply keystore-concurrency-test.patch to the
+GeoServer submodule 201f1f88eba52a92a755c0a8db636ffe5bb1940c; the patch
+also applies to 320638afafdd2459e38985b69b34b5e102788154.
+Apply geoserver-keystore-initialization.patch to the isolated submodule, then
+apply keystore-concurrency-test.patch to the
 isolated Cloud checkout. The provider previously exposed its KeyStore before
 load completed. Synchronization protects initialization, key access and
 reload, and a failed load clears the incomplete instance. The Cloud test
