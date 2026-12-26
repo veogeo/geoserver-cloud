@@ -1,0 +1,208 @@
+name: Manual cn-vg build to GHCR
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: manual-cn-vg-ghcr-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-push:
+    if: github.ref == 'refs/heads/cn-vg'
+    name: Build and push (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout cn-vg and submodules
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Set image names and tags
+        id: image-meta
+        shell: bash
+        run: |
+          owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          echo "repository=ghcr.io/${owner}" >> "$GITHUB_OUTPUT"
+          echo "tag=cn-vg-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Apply build-only ACL, CSP, Bearer, SLDService, CORS, and base-image patches
+        shell: bash
+        run: |
+          set -euo pipefail
+          geoserver_dir="$GITHUB_WORKSPACE/geoserver_submodule/geoserver"
+          acl_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-data-rules-csp.patch"
+          git -C "$geoserver_dir" apply --check "$acl_patch_file"
+          git -C "$geoserver_dir" apply "$acl_patch_file"
+          acl_version_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-version-3.0.5.patch"
+          git -C "$geoserver_dir" apply --check "$acl_version_patch_file"
+          git -C "$geoserver_dir" apply "$acl_version_patch_file"
+          service_patch_file="$GITHUB_WORKSPACE/veogeo/patches/service-bearer-auth-apps.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$service_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$service_patch_file"
+          sldservice_patch_file="$GITHUB_WORKSPACE/veogeo/patches/restconfig-sldservice-dependency.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$sldservice_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$sldservice_patch_file"
+          gateway_cors_patch_file="$GITHUB_WORKSPACE/veogeo/patches/gateway-cors-preflight-cache.patch"
+          git -C "$GITHUB_WORKSPACE/config" apply --check "$gateway_cors_patch_file"
+          git -C "$GITHUB_WORKSPACE/config" apply "$gateway_cors_patch_file"
+          apt_patch_file="$GITHUB_WORKSPACE/veogeo/patches/base-image-apt-https-retries.patch"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero --check "$apt_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero "$apt_patch_file"
+          test_cleanup_patch_file="$GITHUB_WORKSPACE/veogeo/patches/test-datadir-temp-cleanup.patch"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero --check "$test_cleanup_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero "$test_cleanup_patch_file"
+          git -C "$GITHUB_WORKSPACE" diff --check
+          git -C "$geoserver_dir" diff --check
+
+      - name: Run the complete build and test suite
+        run: make
+        env:
+          REPOSITORY: ${{ steps.image-meta.outputs.repository }}
+          TAG: ${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+
+      - name: Verify SLDService is packaged in the Cloud Run REST image
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="${{ steps.image-meta.outputs.repository }}/geoserver-cloud-rest:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}"
+          archive="$(docker create "$image")"
+          trap 'docker rm -f "$archive" >/dev/null 2>&1 || true' EXIT
+          docker export "$archive" | tar -tf - > /tmp/restconfig-files.txt
+          grep -Eq '^opt/app/bin/BOOT-INF/lib/gs-sldservice-[^/]+\.jar$' /tmp/restconfig-files.txt
+          grep -Eq '^opt/app/bin/BOOT-INF/lib/veogeo-geoserver-cloud-restconfig-sldservice-[^/]+\.jar$' /tmp/restconfig-files.txt
+
+      - name: Add OIDC, WebUI printing, and multidimensional overlays to service images
+        run: ./veogeo/build-overlays.sh
+        env:
+          WEBUI_BASE_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-webui:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          WEBUI_OVERLAY_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-webui:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          REST_BASE_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-rest:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          REST_OVERLAY_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-rest:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          WFS_BASE_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-wfs:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          WFS_OVERLAY_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-wfs:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          WMS_BASE_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-wms:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          WMS_OVERLAY_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-wms:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          WCS_BASE_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-wcs:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          WCS_OVERLAY_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-wcs:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          WPS_BASE_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-wps:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          WPS_OVERLAY_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-wps:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          GWC_BASE_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-gwc:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          GWC_OVERLAY_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-gwc:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          GWC_MULTIDIM_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-gwc:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}-multidim
+
+      - name: Push all base, infrastructure, and GeoServer images
+        shell: bash
+        env:
+          REPOSITORY: ${{ steps.image-meta.outputs.repository }}
+          TAG: ${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+
+          push_with_retry() {
+            local compose_file="$1"
+            shift
+            local attempt=1
+
+            while true; do
+              if docker compose --parallel 1 -f "$compose_file" push "$@"; then
+                return 0
+              fi
+              if (( attempt >= 3 )); then
+                echo "GHCR push failed after ${attempt} attempts: ${compose_file} $*" >&2
+                return 1
+              fi
+              local delay=$((attempt * 10))
+              echo "GHCR push failed (attempt ${attempt}/3); retrying ${compose_file} $* in ${delay}s" >&2
+              sleep "$delay"
+              attempt=$((attempt + 1))
+            done
+          }
+
+          # Publish in dependency order so GHCR can mount shared layers from completed base images.
+          push_with_retry docker-build/base-images.yml jre
+          push_with_retry docker-build/base-images.yml spring-boot
+          push_with_retry docker-build/base-images.yml geoserver-common
+          push_with_retry docker-build/infrastructure.yml
+          push_with_retry docker-build/geoserver.yml
+
+  publish-multiarch-manifests:
+    if: github.ref == 'refs/heads/cn-vg'
+    name: Publish multi-architecture tags
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set image names and tags
+        id: image-meta
+        shell: bash
+        run: |
+          owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          echo "repository=ghcr.io/${owner}" >> "$GITHUB_OUTPUT"
+          echo "tag=cn-vg-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Create amd64/arm64 manifests
+        shell: bash
+        env:
+          REPOSITORY: ${{ steps.image-meta.outputs.repository }}
+          TAG: ${{ steps.image-meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          images=(
+            gs-cloud-base-jre
+            gs-cloud-base-spring-boot
+            gs-cloud-base-geoserver-image
+            geoserver-cloud-config
+            geoserver-cloud-gateway
+            geoserver-cloud-wfs
+            geoserver-cloud-wms
+            geoserver-cloud-wcs
+            geoserver-cloud-wps
+            geoserver-cloud-gwc
+            geoserver-cloud-rest
+            geoserver-cloud-webui
+          )
+          for image in "${images[@]}"; do
+            for published_tag in "${TAG}" latest cn-vg-latest; do
+              docker buildx imagetools create \
+                --tag "${REPOSITORY}/${image}:${published_tag}" \
+                "${REPOSITORY}/${image}:${TAG}-amd64" \
+                "${REPOSITORY}/${image}:${TAG}-arm64"
+            done
+          done
