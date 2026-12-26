@@ -1,3 +1,15 @@
+## 2026-12-25 — Synchronize with upstream GeoServer Cloud
+
+Merge upstream `main` into an isolated branch based on `cn-vg-dev`, retaining
+the VeoGeo overlays and selecting GeoServer `320638af`. Upstream already
+provides ACL 3.1.0, CSP-compatible ACL action buttons, and the GWC Hazelcast
+memory cache. Remove the obsolete ACL patches and GWC backport from the
+build and PR validation jobs. PRs targeting `cn-vg-dev` now run tests and
+build local service and overlay images without publishing them. The build
+checks ACL version alignment, theme classes, and the GWC module before
+applying the remaining VeoGeo patches. The default printing layout still has
+the expected SHA-256.
+
 ## 2026-12-19 — Correct MapFish paths and revalidate direct GWC tiles
 
 - Serialize keystore initialization and key access during concurrent catalog reads. Add a deterministic concurrent-reader regression test. See #44.

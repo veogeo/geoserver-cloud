@@ -4,7 +4,7 @@ on:
   push:
     branches: [cn-vg]
   pull_request:
-    branches: [cn-vg]
+    branches: [cn-vg, cn-vg-dev]
 
 permissions:
   contents: read
@@ -80,18 +80,13 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Apply build-only ACL, CSP, Bearer, SLDService, WPS, Pub/Sub, COG, CORS, and base-image patches
+      - name: Verify upstream ACL and GWC, then apply VeoGeo build patches
         shell: bash
         run: |
           set -euo pipefail
           geoserver_dir="$GITHUB_WORKSPACE/geoserver_submodule/geoserver"
-          acl_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-data-rules-csp.patch"
-          git -C "$geoserver_dir" apply --check "$acl_patch_file"
-          git -C "$geoserver_dir" apply "$acl_patch_file"
-          python3 "$GITHUB_WORKSPACE/veogeo/scripts/verify-acl-webui-overlay.py" "$geoserver_dir"
-          acl_version_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-version-3.0.5.patch"
-          git -C "$geoserver_dir" apply --check "$acl_version_patch_file"
-          git -C "$geoserver_dir" apply "$acl_version_patch_file"
+          python3 "$GITHUB_WORKSPACE/veogeo/scripts/verify-acl-webui-overlay.py" "$geoserver_dir" "$GITHUB_WORKSPACE/src/pom.xml"
+          test -f "$geoserver_dir/src/community/gwc-hazelcast/pom.xml"
           keystore_patch="$GITHUB_WORKSPACE/veogeo/patches/geoserver-keystore-initialization.patch"
           git -C "$geoserver_dir" apply --check "$keystore_patch"
           git -C "$geoserver_dir" apply "$keystore_patch"
@@ -100,13 +95,6 @@ jobs:
           git -C "$GITHUB_WORKSPACE" apply --check "$test_patch"
           git -C "$GITHUB_WORKSPACE" apply "$test_patch"
           test -f "$GITHUB_WORKSPACE/src/main/src/test/java/org/geoserver/security/KeyStoreProviderConcurrencyTest.java"
-          # Backport GeoServer #10214: pgconfig already maps and tests the native GWC memory cache flag.
-          gwc_memory_cache_commit=78c033c07df3ababd3d254ccde16ee93a9d8f689
-          gwc_memory_cache_patch="$RUNNER_TEMP/geoserver-gwc-memory-cache.patch"
-          git -C "$geoserver_dir" fetch --no-tags --depth=2 origin "$gwc_memory_cache_commit"
-          git -C "$geoserver_dir" diff --no-ext-diff --binary "$gwc_memory_cache_commit^" "$gwc_memory_cache_commit" > "$gwc_memory_cache_patch"
-          git -C "$geoserver_dir" apply --check "$gwc_memory_cache_patch"
-          git -C "$geoserver_dir" apply "$gwc_memory_cache_patch"
           cog_config_patch_file="$GITHUB_WORKSPACE/veogeo/patches/cog-config-encrypted-fields.patch"
           git -C "$GITHUB_WORKSPACE" apply --check "$cog_config_patch_file"
           git -C "$GITHUB_WORKSPACE" apply "$cog_config_patch_file"
@@ -332,18 +320,13 @@ jobs:
           cache: maven
       - name: Verify exact Temurin build
         run: java -version 2>&1 | grep -F '25.0.5+8'
-      - name: Apply build-only ACL, CSP, Bearer, SLDService, WPS, Pub/Sub, COG, CORS, and base-image patches
+      - name: Verify upstream ACL and GWC, then apply VeoGeo build patches
         shell: bash
         run: |
           set -euo pipefail
           geoserver_dir="$GITHUB_WORKSPACE/geoserver_submodule/geoserver"
-          acl_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-data-rules-csp.patch"
-          git -C "$geoserver_dir" apply --check "$acl_patch_file"
-          git -C "$geoserver_dir" apply "$acl_patch_file"
-          python3 "$GITHUB_WORKSPACE/veogeo/scripts/verify-acl-webui-overlay.py" "$geoserver_dir"
-          acl_version_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-version-3.0.5.patch"
-          git -C "$geoserver_dir" apply --check "$acl_version_patch_file"
-          git -C "$geoserver_dir" apply "$acl_version_patch_file"
+          python3 "$GITHUB_WORKSPACE/veogeo/scripts/verify-acl-webui-overlay.py" "$geoserver_dir" "$GITHUB_WORKSPACE/src/pom.xml"
+          test -f "$geoserver_dir/src/community/gwc-hazelcast/pom.xml"
           keystore_patch="$GITHUB_WORKSPACE/veogeo/patches/geoserver-keystore-initialization.patch"
           git -C "$geoserver_dir" apply --check "$keystore_patch"
           git -C "$geoserver_dir" apply "$keystore_patch"
@@ -352,13 +335,6 @@ jobs:
           git -C "$GITHUB_WORKSPACE" apply --check "$test_patch"
           git -C "$GITHUB_WORKSPACE" apply "$test_patch"
           test -f "$GITHUB_WORKSPACE/src/main/src/test/java/org/geoserver/security/KeyStoreProviderConcurrencyTest.java"
-          # Backport GeoServer #10214: pgconfig already maps and tests the native GWC memory cache flag.
-          gwc_memory_cache_commit=78c033c07df3ababd3d254ccde16ee93a9d8f689
-          gwc_memory_cache_patch="$RUNNER_TEMP/geoserver-gwc-memory-cache.patch"
-          git -C "$geoserver_dir" fetch --no-tags --depth=2 origin "$gwc_memory_cache_commit"
-          git -C "$geoserver_dir" diff --no-ext-diff --binary "$gwc_memory_cache_commit^" "$gwc_memory_cache_commit" > "$gwc_memory_cache_patch"
-          git -C "$geoserver_dir" apply --check "$gwc_memory_cache_patch"
-          git -C "$geoserver_dir" apply "$gwc_memory_cache_patch"
           cog_config_patch_file="$GITHUB_WORKSPACE/veogeo/patches/cog-config-encrypted-fields.patch"
           git -C "$GITHUB_WORKSPACE" apply --check "$cog_config_patch_file"
           git -C "$GITHUB_WORKSPACE" apply "$cog_config_patch_file"
@@ -417,3 +393,19 @@ jobs:
         run: |
           make deps install
           ./mvnw verify -Dfmt.skip -ntp -T2 -DforkCount=1
+
+      - name: Build local service images and VeoGeo overlays
+        env:
+          REPOSITORY: geoservercloud
+          TAG: pr-validation
+          WEBUI_BASE_IMAGE: geoservercloud/geoserver-cloud-webui:pr-validation
+          REST_BASE_IMAGE: geoservercloud/geoserver-cloud-rest:pr-validation
+          WFS_BASE_IMAGE: geoservercloud/geoserver-cloud-wfs:pr-validation
+          WMS_BASE_IMAGE: geoservercloud/geoserver-cloud-wms:pr-validation
+          WCS_BASE_IMAGE: geoservercloud/geoserver-cloud-wcs:pr-validation
+          WPS_BASE_IMAGE: geoservercloud/geoserver-cloud-wps:pr-validation
+          GWC_BASE_IMAGE: geoservercloud/geoserver-cloud-gwc:pr-validation
+          GATEWAY_BASE_IMAGE: geoservercloud/geoserver-cloud-gateway:pr-validation
+        run: |
+          make build-image
+          ./veogeo/build-overlays.sh
