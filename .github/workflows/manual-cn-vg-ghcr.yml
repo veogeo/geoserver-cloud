@@ -1,24 +1,55 @@
-name: Manual cn-vg build to GHCR
+name: GeoServer Cloud apiv4 build to GHCR
 
 on:
   workflow_dispatch:
+  push:
+    branches: [apiv4]
+  pull_request:
+    branches: [apiv4]
 
 permissions:
   contents: read
   packages: write
 
 concurrency:
-  group: manual-cn-vg-ghcr-${{ github.ref }}
+  group: apiv4-ghcr-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  build-gate:
+    if: github.repository == 'veogeo/geoserver-cloud' && github.ref == 'refs/heads/apiv4'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          build=false
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            build=true
+          elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            count=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq "[.[] | select(.base.ref == \"apiv4\" and .merged_at != null and .merge_commit_sha == \"$GITHUB_SHA\")] | length")
+            if [[ "$count" -gt 0 ]]; then build=true; fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
   build-and-push:
-    if: github.ref == 'refs/heads/cn-vg'
+    needs: build-gate
+    if: needs.build-gate.outputs.build == 'true'
     name: Build and push (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 360
     strategy:
       fail-fast: false
+      max-parallel: 2
+
       matrix:
         include:
           - arch: amd64
@@ -26,7 +57,7 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     steps:
-      - name: Checkout cn-vg and submodules
+      - name: Checkout apiv4 and submodules
         uses: actions/checkout@v7
         with:
           submodules: recursive
@@ -35,8 +66,11 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '25.0.5+8'
           cache: maven
+
+      - name: Verify exact Temurin build
+        run: java -version 2>&1 | grep -F '25.0.5+8'
 
       - name: Set image names and tags
         id: image-meta
@@ -44,7 +78,7 @@ jobs:
         run: |
           owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
           echo "repository=ghcr.io/${owner}" >> "$GITHUB_OUTPUT"
-          echo "tag=cn-vg-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "tag=apiv4-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
       - name: Log in to GHCR
         uses: docker/login-action@v4
@@ -53,42 +87,87 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Apply build-only ACL, CSP, Bearer, SLDService, CORS, and base-image patches
+      - name: Verify upstream ACL and GWC, then apply VeoGeo build patches
         shell: bash
         run: |
           set -euo pipefail
           geoserver_dir="$GITHUB_WORKSPACE/geoserver_submodule/geoserver"
-          acl_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-data-rules-csp.patch"
-          git -C "$geoserver_dir" apply --check "$acl_patch_file"
-          git -C "$geoserver_dir" apply "$acl_patch_file"
-          acl_version_patch_file="$GITHUB_WORKSPACE/veogeo/patches/acl-version-3.0.5.patch"
-          git -C "$geoserver_dir" apply --check "$acl_version_patch_file"
-          git -C "$geoserver_dir" apply "$acl_version_patch_file"
+          python3 "$GITHUB_WORKSPACE/veogeo/scripts/verify-acl-webui-overlay.py" "$geoserver_dir" "$GITHUB_WORKSPACE/src/pom.xml"
+          test -f "$geoserver_dir/src/community/gwc-hazelcast/pom.xml"
+          keystore_patch="$GITHUB_WORKSPACE/veogeo/patches/geoserver-keystore-initialization.patch"
+          git -C "$geoserver_dir" apply --check "$keystore_patch"
+          git -C "$geoserver_dir" apply "$keystore_patch"
+          grep -Fq 'protected synchronized void assertActivatedKeyStore()' "$geoserver_dir/src/main/src/main/java/org/geoserver/security/KeyStoreProviderImpl.java"
+          test_patch="$GITHUB_WORKSPACE/veogeo/patches/keystore-concurrency-test.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$test_patch"
+          git -C "$GITHUB_WORKSPACE" apply "$test_patch"
+          test -f "$GITHUB_WORKSPACE/src/main/src/test/java/org/geoserver/security/KeyStoreProviderConcurrencyTest.java"
+          cog_config_patch_file="$GITHUB_WORKSPACE/veogeo/patches/cog-config-encrypted-fields.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$cog_config_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$cog_config_patch_file"
           service_patch_file="$GITHUB_WORKSPACE/veogeo/patches/service-bearer-auth-apps.patch"
           git -C "$GITHUB_WORKSPACE" apply --check "$service_patch_file"
           git -C "$GITHUB_WORKSPACE" apply "$service_patch_file"
           sldservice_patch_file="$GITHUB_WORKSPACE/veogeo/patches/restconfig-sldservice-dependency.patch"
           git -C "$GITHUB_WORKSPACE" apply --check "$sldservice_patch_file"
           git -C "$GITHUB_WORKSPACE" apply "$sldservice_patch_file"
+          wps_download_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-download-estimator.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$wps_download_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$wps_download_patch_file"
+          wps_registration_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-download-bean-registration.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$wps_registration_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$wps_registration_patch_file"
+          wps_formats_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-download-registration-order-and-geopackage.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$wps_formats_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$wps_formats_patch_file"
+          wps_parameter_io_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-download-parameter-io.patch"
+          git apply --check "$wps_parameter_io_patch_file"
+          git apply "$wps_parameter_io_patch_file"
+          export_formats_patch_file="$GITHUB_WORKSPACE/veogeo/patches/excel-wfs-netcdf-wcs.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$export_formats_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$export_formats_patch_file"
+          kmz_patch_file="$GITHUB_WORKSPACE/veogeo/patches/kmz-wfs-output.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$kmz_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$kmz_patch_file"
+          wps_mapping_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-url-mapping-mockito-agent.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$wps_mapping_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$wps_mapping_patch_file"
+          pubsub_patch_file="$GITHUB_WORKSPACE/veogeo/patches/pubsub-anonymous-subscription-expiration.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$pubsub_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$pubsub_patch_file"
           gateway_cors_patch_file="$GITHUB_WORKSPACE/veogeo/patches/gateway-cors-preflight-cache.patch"
-          git -C "$GITHUB_WORKSPACE/config" apply --check "$gateway_cors_patch_file"
-          git -C "$GITHUB_WORKSPACE/config" apply "$gateway_cors_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply --check "$gateway_cors_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$gateway_cors_patch_file"
+          browser_cache_patch_file="$GITHUB_WORKSPACE/veogeo/patches/gateway-browser-tile-cache.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$browser_cache_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$browser_cache_patch_file"
           apt_patch_file="$GITHUB_WORKSPACE/veogeo/patches/base-image-apt-https-retries.patch"
           git -C "$GITHUB_WORKSPACE" apply --unidiff-zero --check "$apt_patch_file"
           git -C "$GITHUB_WORKSPACE" apply --unidiff-zero "$apt_patch_file"
           test_cleanup_patch_file="$GITHUB_WORKSPACE/veogeo/patches/test-datadir-temp-cleanup.patch"
           git -C "$GITHUB_WORKSPACE" apply --unidiff-zero --check "$test_cleanup_patch_file"
           git -C "$GITHUB_WORKSPACE" apply --unidiff-zero "$test_cleanup_patch_file"
+          gateway_test_patch="$GITHUB_WORKSPACE/veogeo/patches/gateway-pool-timeout-test-stability.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$gateway_test_patch"
+          git -C "$GITHUB_WORKSPACE" apply "$gateway_test_patch"
+          bearer_test_patch="$GITHUB_WORKSPACE/veogeo/patches/gateway-bearer-forwarding-test.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$bearer_test_patch"
+          git -C "$GITHUB_WORKSPACE" apply "$bearer_test_patch"
           git -C "$GITHUB_WORKSPACE" diff --check
           git -C "$geoserver_dir" diff --check
 
       - name: Run the complete build and test suite
-        run: make
+        # Bound Maven and test forks on hosted runners to avoid gateway timeout
+        # tests competing with many other Spring contexts.
+        run: |
+          make deps install
+          ./mvnw verify -Dfmt.skip -ntp -T2 -DforkCount=1
+          make build-image
         env:
           REPOSITORY: ${{ steps.image-meta.outputs.repository }}
           TAG: ${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
 
-      - name: Verify SLDService is packaged in the Cloud Run REST image
+      - name: Verify source-native SLDService is packaged in the Cloud Run REST image
         shell: bash
         run: |
           set -euo pipefail
@@ -98,10 +177,30 @@ jobs:
           docker export "$archive" | tar -tf - > /tmp/restconfig-files.txt
           grep -Eq '^opt/app/bin/BOOT-INF/lib/gs-sldservice-[^/]+\.jar$' /tmp/restconfig-files.txt
           grep -Eq '^opt/app/bin/BOOT-INF/lib/veogeo-geoserver-cloud-restconfig-sldservice-[^/]+\.jar$' /tmp/restconfig-files.txt
+          docker cp "$archive:/opt/app/bin/BOOT-INF/lib/xom-1.3.9.jar" /tmp/xom-1.3.9.jar
+          jar tf /tmp/xom-1.3.9.jar | grep -Fxq 'nu/xom/Node.class'
+                    starter_jar="$(grep -E '^opt/app/bin/BOOT-INF/lib/gs-cloud-spring-boot-starter-[^/]+\.jar$' /tmp/restconfig-files.txt | head -n 1)"
+          test -n "$starter_jar"
+          docker cp "$archive:/$starter_jar" /tmp/geoserver-cloud-spring-boot-starter.jar
+          unzip -p /tmp/geoserver-cloud-spring-boot-starter.jar geoserver_spring_cloud_profiles.yml > /tmp/geoserver_spring_cloud_profiles.yml
+          grep -F -A 8 'default-binder: pubsub' /tmp/geoserver_spring_cloud_profiles.yml | grep -Fq 'ttl: 8d'
+
+      - name: Verify DownloadEstimator is packaged in the WPS image
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="${{ steps.image-meta.outputs.repository }}/geoserver-cloud-wps:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}"
+          archive="$(docker create "$image")"
+          trap 'docker rm -f "$archive" >/dev/null 2>&1 || true' EXIT
+          docker export "$archive" | tar -tf - > /tmp/wps-image-files.txt
+          grep -Eq '^opt/app/bin/BOOT-INF/lib/gs-wps-download-[^/]+\.jar$' /tmp/wps-image-files.txt
+
 
       - name: Add OIDC, WebUI printing, and multidimensional overlays to service images
         run: ./veogeo/build-overlays.sh
         env:
+          GATEWAY_BASE_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-gateway:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
+          GATEWAY_OVERLAY_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-gateway:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
           WEBUI_BASE_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-webui:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
           WEBUI_OVERLAY_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-webui:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
           REST_BASE_IMAGE: ${{ steps.image-meta.outputs.repository }}/geoserver-cloud-rest:${{ steps.image-meta.outputs.tag }}-${{ matrix.arch }}
@@ -149,14 +248,14 @@ jobs:
           # Publish in dependency order so GHCR can mount shared layers from completed base images.
           push_with_retry docker-build/base-images.yml jre
           push_with_retry docker-build/base-images.yml spring-boot
-          push_with_retry docker-build/base-images.yml geoserver-common
+          # no geoserver-common service exists in base-images.yml
           push_with_retry docker-build/infrastructure.yml
           push_with_retry docker-build/geoserver.yml
 
   publish-multiarch-manifests:
-    if: github.ref == 'refs/heads/cn-vg'
+    if: needs.build-gate.outputs.build == 'true'
     name: Publish multi-architecture tags
-    needs: build-and-push
+    needs: [build-gate, build-and-push]
     runs-on: ubuntu-latest
     steps:
       - name: Set image names and tags
@@ -165,7 +264,7 @@ jobs:
         run: |
           owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
           echo "repository=ghcr.io/${owner}" >> "$GITHUB_OUTPUT"
-          echo "tag=cn-vg-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "tag=apiv4-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
       - name: Log in to GHCR
         uses: docker/login-action@v4
@@ -187,7 +286,7 @@ jobs:
           images=(
             gs-cloud-base-jre
             gs-cloud-base-spring-boot
-            gs-cloud-base-geoserver-image
+            geoserver
             geoserver-cloud-config
             geoserver-cloud-gateway
             geoserver-cloud-wfs
@@ -199,10 +298,121 @@ jobs:
             geoserver-cloud-webui
           )
           for image in "${images[@]}"; do
-            for published_tag in "${TAG}" latest cn-vg-latest; do
+            for published_tag in "${TAG}" apiv4-latest; do
               docker buildx imagetools create \
                 --tag "${REPOSITORY}/${image}:${published_tag}" \
                 "${REPOSITORY}/${image}:${TAG}-amd64" \
                 "${REPOSITORY}/${image}:${TAG}-arm64"
             done
           done
+
+  # Validate the same build-only patches on PRs without publishing images.
+  validate-pr:
+    if: github.event_name == 'pull_request'
+    name: Validate patched GeoServer and Cloud tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout PR and pinned submodules
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Set up pinned Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25.0.5+8'
+          cache: maven
+      - name: Verify exact Temurin build
+        run: java -version 2>&1 | grep -F '25.0.5+8'
+      - name: Verify upstream ACL and GWC, then apply VeoGeo build patches
+        shell: bash
+        run: |
+          set -euo pipefail
+          geoserver_dir="$GITHUB_WORKSPACE/geoserver_submodule/geoserver"
+          python3 "$GITHUB_WORKSPACE/veogeo/scripts/verify-acl-webui-overlay.py" "$geoserver_dir" "$GITHUB_WORKSPACE/src/pom.xml"
+          test -f "$geoserver_dir/src/community/gwc-hazelcast/pom.xml"
+          keystore_patch="$GITHUB_WORKSPACE/veogeo/patches/geoserver-keystore-initialization.patch"
+          git -C "$geoserver_dir" apply --check "$keystore_patch"
+          git -C "$geoserver_dir" apply "$keystore_patch"
+          grep -Fq 'protected synchronized void assertActivatedKeyStore()' "$geoserver_dir/src/main/src/main/java/org/geoserver/security/KeyStoreProviderImpl.java"
+          test_patch="$GITHUB_WORKSPACE/veogeo/patches/keystore-concurrency-test.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$test_patch"
+          git -C "$GITHUB_WORKSPACE" apply "$test_patch"
+          test -f "$GITHUB_WORKSPACE/src/main/src/test/java/org/geoserver/security/KeyStoreProviderConcurrencyTest.java"
+          cog_config_patch_file="$GITHUB_WORKSPACE/veogeo/patches/cog-config-encrypted-fields.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$cog_config_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$cog_config_patch_file"
+          service_patch_file="$GITHUB_WORKSPACE/veogeo/patches/service-bearer-auth-apps.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$service_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$service_patch_file"
+          sldservice_patch_file="$GITHUB_WORKSPACE/veogeo/patches/restconfig-sldservice-dependency.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$sldservice_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$sldservice_patch_file"
+          wps_download_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-download-estimator.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$wps_download_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$wps_download_patch_file"
+          wps_registration_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-download-bean-registration.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$wps_registration_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$wps_registration_patch_file"
+          wps_formats_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-download-registration-order-and-geopackage.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$wps_formats_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$wps_formats_patch_file"
+          wps_parameter_io_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-download-parameter-io.patch"
+          git apply --check "$wps_parameter_io_patch_file"
+          git apply "$wps_parameter_io_patch_file"
+          export_formats_patch_file="$GITHUB_WORKSPACE/veogeo/patches/excel-wfs-netcdf-wcs.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$export_formats_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$export_formats_patch_file"
+          kmz_patch_file="$GITHUB_WORKSPACE/veogeo/patches/kmz-wfs-output.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$kmz_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$kmz_patch_file"
+          wps_mapping_patch_file="$GITHUB_WORKSPACE/veogeo/patches/wps-url-mapping-mockito-agent.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$wps_mapping_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$wps_mapping_patch_file"
+          pubsub_patch_file="$GITHUB_WORKSPACE/veogeo/patches/pubsub-anonymous-subscription-expiration.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$pubsub_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$pubsub_patch_file"
+          gateway_cors_patch_file="$GITHUB_WORKSPACE/veogeo/patches/gateway-cors-preflight-cache.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$gateway_cors_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$gateway_cors_patch_file"
+          browser_cache_patch_file="$GITHUB_WORKSPACE/veogeo/patches/gateway-browser-tile-cache.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$browser_cache_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply "$browser_cache_patch_file"
+          apt_patch_file="$GITHUB_WORKSPACE/veogeo/patches/base-image-apt-https-retries.patch"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero --check "$apt_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero "$apt_patch_file"
+          test_cleanup_patch_file="$GITHUB_WORKSPACE/veogeo/patches/test-datadir-temp-cleanup.patch"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero --check "$test_cleanup_patch_file"
+          git -C "$GITHUB_WORKSPACE" apply --unidiff-zero "$test_cleanup_patch_file"
+          gateway_test_patch="$GITHUB_WORKSPACE/veogeo/patches/gateway-pool-timeout-test-stability.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$gateway_test_patch"
+          git -C "$GITHUB_WORKSPACE" apply "$gateway_test_patch"
+          bearer_test_patch="$GITHUB_WORKSPACE/veogeo/patches/gateway-bearer-forwarding-test.patch"
+          git -C "$GITHUB_WORKSPACE" apply --check "$bearer_test_patch"
+          git -C "$GITHUB_WORKSPACE" apply "$bearer_test_patch"
+          git -C "$GITHUB_WORKSPACE" diff --check
+          git -C "$geoserver_dir" diff --check
+
+      - name: Build dependencies and run Cloud tests
+        run: |
+          make deps install
+          ./mvnw verify -Dfmt.skip -ntp -T2 -DforkCount=1
+
+      - name: Build local service images and VeoGeo overlays
+        env:
+          REPOSITORY: geoservercloud
+          TAG: pr-validation
+          WEBUI_BASE_IMAGE: geoservercloud/geoserver-cloud-webui:pr-validation
+          REST_BASE_IMAGE: geoservercloud/geoserver-cloud-rest:pr-validation
+          WFS_BASE_IMAGE: geoservercloud/geoserver-cloud-wfs:pr-validation
+          WMS_BASE_IMAGE: geoservercloud/geoserver-cloud-wms:pr-validation
+          WCS_BASE_IMAGE: geoservercloud/geoserver-cloud-wcs:pr-validation
+          WPS_BASE_IMAGE: geoservercloud/geoserver-cloud-wps:pr-validation
+          GWC_BASE_IMAGE: geoservercloud/geoserver-cloud-gwc:pr-validation
+          GATEWAY_BASE_IMAGE: geoservercloud/geoserver-cloud-gateway:pr-validation
+        run: |
+          make build-image
+          ./veogeo/build-overlays.sh
